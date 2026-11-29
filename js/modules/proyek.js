@@ -503,24 +503,48 @@ function initTable(data) {
         data: 'tanggal',
         className: 'whitespace-nowrap text-zinc-700 dark:text-zinc-300 font-medium',
         render: function (data, type, row) {
-          const rawDate = (row && (row.createdAt || row.tanggal)) || data || '';
+          const rawDate = (row && (row.createdAt || row.tanggal || row.created_at || row.tanggal_dibuat)) || data || '';
           if (!rawDate) return type === 'sort' ? 0 : '<span class="text-zinc-400 text-xs italic">-</span>';
 
-          const d = new Date(rawDate);
-          if (isNaN(d.getTime())) {
-            return type === 'sort' ? rawDate : `<span class="text-xs text-zinc-700 dark:text-zinc-300 font-medium whitespace-nowrap">${escapeHtml(rawDate)}</span>`;
+          const isEn = (typeof CONFIG !== 'undefined' && CONFIG.LANG === 'en');
+          const monthsId = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+          const monthsEn = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+          const monthsList = isEn ? monthsEn : monthsId;
+
+          let day = '';
+          let month = '';
+          let sortTimestamp = 0;
+
+          const cleanStr = String(rawDate).replace(/^'+/, '').trim();
+          const dateOnly = cleanStr.split('T')[0];
+          const parts = dateOnly.split('-');
+
+          if (parts.length === 3 && parts[0].length === 4) {
+            const yr = parseInt(parts[0], 10);
+            const mo = parseInt(parts[1], 10) - 1;
+            const dy = parseInt(parts[2], 10);
+            day = dy;
+            month = monthsList[mo] || '';
+            sortTimestamp = new Date(yr, mo, dy).getTime();
+          } else {
+            const d = new Date(cleanStr);
+            if (!isNaN(d.getTime())) {
+              day = d.getDate();
+              month = monthsList[d.getMonth()] || '';
+              sortTimestamp = d.getTime();
+            }
           }
 
           // Return timestamp for exact, high-precision chronological sorting
           if (type === 'sort' || type === 'type') {
-            return d.getTime();
+            return sortTimestamp || cleanStr;
           }
 
-          const monthsId = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
-          const day = String(d.getDate()).padStart(2, '0');
-          const month = monthsId[d.getMonth()];
-          const year = d.getFullYear();
-          return `<span class="text-xs text-zinc-700 dark:text-zinc-300 font-medium whitespace-nowrap">${day} ${month} ${year}</span>`;
+          if (!day || !month) {
+            return `<span class="text-xs text-zinc-700 dark:text-zinc-300 font-medium whitespace-nowrap">${escapeHtml(cleanStr)}</span>`;
+          }
+
+          return `<span class="text-xs text-zinc-700 dark:text-zinc-300 font-medium whitespace-nowrap">${day} ${month}</span>`;
         }
       },
       {
