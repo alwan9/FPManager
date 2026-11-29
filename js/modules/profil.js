@@ -5,7 +5,6 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   loadProfileData();
-  loadProfileBackdrop();
 
   // Attach submit listeners
   const infoForm = document.getElementById('profileInfoForm');
@@ -727,11 +726,28 @@ function loadProfileBackdrop(user) {
   const userId = user.id || user.username || 'usr';
   
   // Multi-tier fallback: Session/User Object -> Local Persistent -> Local Cache
-  const localSaved = localStorage.getItem('fp_backdrop_' + userId);
-  const localCache = localStorage.getItem('fp_backdrop_cache_' + userId);
-  const backdrop = (user.backdrop && String(user.backdrop).trim()) 
+  let localSaved = localStorage.getItem('fp_backdrop_' + userId) || '';
+  let localCache = localStorage.getItem('fp_backdrop_cache_' + userId) || '';
+
+  // Proactive cleanup: purge any ephemeral blob URLs from localStorage
+  if (localSaved.startsWith('blob:')) {
+    localStorage.removeItem('fp_backdrop_' + userId);
+    localSaved = '';
+  }
+  if (localCache.startsWith('blob:')) {
+    localStorage.removeItem('fp_backdrop_cache_' + userId);
+    localCache = '';
+  }
+
+  let backdrop = (user.backdrop && String(user.backdrop).trim()) 
     ? String(user.backdrop).trim() 
     : (localSaved || localCache || '');
+
+  // Ephemeral blob URLs are invalid across page loads or sessions
+  if (backdrop.startsWith('blob:')) {
+    backdrop = '';
+    user.backdrop = '';
+  }
 
   const backdropEl = document.getElementById('profileBackdropImage');
   const backdropImg = document.getElementById('profileBackdropImg');
@@ -743,33 +759,37 @@ function loadProfileBackdrop(user) {
       : backdrop;
     const safeUrl = (typeof sanitizeUrl === 'function') ? sanitizeUrl(formatted) : formatted;
 
-    if (backdropEl) {
-      backdropEl.style.backgroundImage = 'url("' + safeUrl + '")';
-    }
+    if (safeUrl && !safeUrl.startsWith('blob:')) {
+      if (backdropEl) {
+        backdropEl.style.backgroundImage = 'url("' + safeUrl + '")';
+      }
 
-    if (backdropImg) {
-      backdropImg.src = safeUrl;
-      backdropImg.classList.remove('hidden');
-      backdropImg.classList.remove('opacity-0');
-      // If remote image fails or 403s on Google Drive CDN, instantly fallback to local cache
-      backdropImg.onerror = function () {
-        if (localCache && this.src !== localCache) {
-          this.src = localCache;
-          if (backdropEl) backdropEl.style.backgroundImage = 'url("' + localCache + '")';
-        }
-      };
-    }
+      if (backdropImg) {
+        backdropImg.src = safeUrl;
+        backdropImg.classList.remove('hidden');
+        backdropImg.classList.remove('opacity-0');
+        // If remote image fails or 403s on Google Drive CDN, safely fallback to local cache
+        backdropImg.onerror = function () {
+          if (localCache && this.src !== localCache && !localCache.startsWith('blob:')) {
+            this.src = localCache;
+            if (backdropEl) backdropEl.style.backgroundImage = 'url("' + localCache + '")';
+          }
+        };
+      }
 
-    if (btnRemove) btnRemove.classList.remove('hidden');
-  } else {
-    if (backdropEl) backdropEl.style.backgroundImage = 'none';
-    if (backdropImg) {
-      backdropImg.src = '';
-      backdropImg.classList.add('hidden');
-      backdropImg.classList.add('opacity-0');
+      if (btnRemove) btnRemove.classList.remove('hidden');
+      return;
     }
-    if (btnRemove) btnRemove.classList.add('hidden');
   }
+
+  // Default state when no custom backdrop exists
+  if (backdropEl) backdropEl.style.backgroundImage = 'none';
+  if (backdropImg) {
+    backdropImg.src = '';
+    backdropImg.classList.add('hidden');
+    backdropImg.classList.add('opacity-0');
+  }
+  if (btnRemove) btnRemove.classList.add('hidden');
 }
 
 function handleBackdropFileSelect(e) {
@@ -835,14 +855,30 @@ function handleBackdropFileSelect(e) {
 
         const compressedDataUrl = canvas.toDataURL('image/jpeg', 0.85);
 
-        // Clean up temporary object URL to prevent memory leaks
+        // Update DOM elements with compressed base64 dataUrl FIRST before revoking instantBlobUrl
+        if (backdropEl) backdropEl.style.backgroundImage = 'url("' + compressedDataUrl + '")';
+        if (backdropImg) {
+          backdropImg.src = compressedDataUrl;
+          backdropImg.classList.remove('hidden');
+          backdropImg.classList.remove('opacity-0');
+        }
+
+        // Clean up temporary object URL safely with a grace period so in-flight painting finishes
         if (instantBlobUrl) {
-          try { URL.revokeObjectURL(instantBlobUrl); } catch (e) {}
+          const toRevoke = instantBlobUrl;
+          instantBlobUrl = '';
+          setTimeout(() => {
+            try { URL.revokeObjectURL(toRevoke); } catch (e) {}
+          }, 1500);
         }
 
         saveProfileBackdrop(compressedDataUrl);
       } catch (procErr) {
         console.error('Backdrop canvas compression error:', procErr);
+        if (instantBlobUrl) {
+          try { URL.revokeObjectURL(instantBlobUrl); } catch (e) {}
+          instantBlobUrl = '';
+        }
         if (loadingOverlay) loadingOverlay.classList.add('hidden');
         if (typeof Toast !== 'undefined') Toast.error('Error', 'Gagal memproses gambar sampul.');
       }
@@ -850,6 +886,7 @@ function handleBackdropFileSelect(e) {
     img.onerror = function () {
       if (instantBlobUrl) {
         try { URL.revokeObjectURL(instantBlobUrl); } catch (e) {}
+        instantBlobUrl = '';
       }
       if (loadingOverlay) loadingOverlay.classList.add('hidden');
       if (typeof Toast !== 'undefined') Toast.error('Error', 'Gagal membaca format gambar.');
@@ -859,6 +896,7 @@ function handleBackdropFileSelect(e) {
   reader.onerror = function () {
     if (instantBlobUrl) {
       try { URL.revokeObjectURL(instantBlobUrl); } catch (e) {}
+      instantBlobUrl = '';
     }
     if (loadingOverlay) loadingOverlay.classList.add('hidden');
     if (typeof Toast !== 'undefined') Toast.error('Error', 'Gagal membuka file dari perangkat.');
@@ -870,7 +908,7 @@ function handleBackdropFileSelect(e) {
 
 let isBackdropSubmitting = false;
 async function saveProfileBackdrop(dataUrl) {
-  if (isBackdropSubmitting || !dataUrl) return;
+  if (isBackdropSubmitting || !dataUrl || typeof dataUrl !== 'string' || dataUrl.startsWith('blob:')) return;
   isBackdropSubmitting = true;
 
   const user = (typeof Auth !== 'undefined' && Auth.getUser) 

@@ -232,6 +232,11 @@ const Auth = {
         if (!u.avatar) {
           u.avatar = u.url_profile || u.urlprofile || u.foto || u.photo || u.avatar_url || u.avatarUrl || u.urlProfile || u.Url_profile || "";
         }
+        // Sanitize ephemeral or dead blob URLs from session storage
+        if (u.avatar && String(u.avatar).startsWith('blob:')) u.avatar = '';
+        if (u.backdrop && String(u.backdrop).startsWith('blob:')) u.backdrop = '';
+        if (u.url_profile && String(u.url_profile).startsWith('blob:')) u.url_profile = '';
+        if (u.url_backdrop && String(u.url_backdrop).startsWith('blob:')) u.url_backdrop = '';
       }
       return u;
     } catch (e) {
@@ -364,7 +369,9 @@ const Auth = {
     if (!url || typeof url !== 'string') return '';
     const trimmed = url.trim();
     if (!trimmed) return '';
-    if (trimmed.startsWith('data:image/') || trimmed.startsWith('blob:')) return trimmed;
+    // Blob URLs are session-ephemeral and invalid when read from storage or across page loads
+    if (trimmed.startsWith('blob:')) return '';
+    if (trimmed.startsWith('data:image/')) return trimmed;
     // Blokir protokol berbahaya seperti javascript: atau data non-gambar
     if (/^(javascript|vbscript|data):/i.test(trimmed)) return '';
 
@@ -424,7 +431,12 @@ const Auth = {
             }
             // Preserve valid local backdrop if server returns empty
             const uid = currentUser.id || currentUser.username || "usr";
-            const existingBackdrop = currentUser.backdrop || localStorage.getItem('fp_backdrop_' + uid) || localStorage.getItem('fp_backdrop_cache_' + uid);
+            let existingBackdrop = currentUser.backdrop || localStorage.getItem('fp_backdrop_' + uid) || localStorage.getItem('fp_backdrop_cache_' + uid) || '';
+            if (existingBackdrop && existingBackdrop.startsWith('blob:')) {
+              localStorage.removeItem('fp_backdrop_' + uid);
+              localStorage.removeItem('fp_backdrop_cache_' + uid);
+              existingBackdrop = '';
+            }
             if (!freshUser.backdrop && existingBackdrop) {
               freshUser.backdrop = existingBackdrop;
             }
