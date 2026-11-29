@@ -44,7 +44,7 @@ function loadProfileData() {
     const formatted = (typeof Auth !== 'undefined' && typeof Auth.formatAvatarUrl === 'function') ? Auth.formatAvatarUrl(avatar) : avatar;
     const initial = (name || 'A').charAt(0).toUpperCase();
     if (formatted) {
-      avatarEl.innerHTML = `<img src="${sanitizeUrl(formatted)}" alt="${initial}" class="w-full h-full rounded-full object-cover" onerror="this.outerHTML='<div class=\\'w-full h-full rounded-full flex items-center justify-center font-bold text-4xl text-white\\'>${initial}</div>'">`;
+      avatarEl.innerHTML = `<img src="${sanitizeUrl(formatted)}" alt="${initial}" referrerpolicy="no-referrer" class="w-full h-full rounded-full object-cover" onerror="this.outerHTML='<div class=\\'w-full h-full rounded-full flex items-center justify-center font-bold text-4xl text-white\\'>${initial}</div>'">`;
     } else {
       avatarEl.textContent = initial;
     }
@@ -761,20 +761,41 @@ function loadProfileBackdrop(user) {
 
     if (safeUrl && !safeUrl.startsWith('blob:')) {
       if (backdropEl) {
-        backdropEl.style.backgroundImage = 'url("' + safeUrl + '")';
+        // Only set CSS backgroundImage for inline data URLs; remote URLs use <img referrerpolicy="no-referrer">
+        backdropEl.style.backgroundImage = safeUrl.startsWith('data:image/') ? 'url("' + safeUrl + '")' : 'none';
       }
 
       if (backdropImg) {
-        backdropImg.src = safeUrl;
-        backdropImg.classList.remove('hidden');
-        backdropImg.classList.remove('opacity-0');
-        // If remote image fails or 403s on Google Drive CDN, safely fallback to local cache
+        backdropImg.referrerPolicy = 'no-referrer';
+        delete backdropImg.dataset.thumbnailTried;
+
+        backdropImg.onload = function () {
+          this.classList.remove('hidden');
+          this.classList.remove('opacity-0');
+        };
+
+        // Multi-tier fallback: Google Drive thumbnail -> localCache -> hide broken image
         backdropImg.onerror = function () {
+          if (!this.dataset.thumbnailTried && (this.src.includes('googleusercontent.com') || this.src.includes('drive.google.com'))) {
+            this.dataset.thumbnailTried = 'true';
+            const match = this.src.match(/\/d\/([a-zA-Z0-9_-]+)/) || this.src.match(/[?&]id=([a-zA-Z0-9_-]+)/);
+            if (match && match[1]) {
+              this.src = `https://drive.google.com/thumbnail?id=${match[1]}&sz=w1600`;
+              return;
+            }
+          }
           if (localCache && this.src !== localCache && !localCache.startsWith('blob:')) {
             this.src = localCache;
             if (backdropEl) backdropEl.style.backgroundImage = 'url("' + localCache + '")';
+            return;
           }
+          this.classList.add('hidden');
+          this.classList.add('opacity-0');
         };
+
+        backdropImg.src = safeUrl;
+        backdropImg.classList.remove('hidden');
+        backdropImg.classList.remove('opacity-0');
       }
 
       if (btnRemove) btnRemove.classList.remove('hidden');

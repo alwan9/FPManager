@@ -1,4 +1,4 @@
-const CACHE_NAME = 'fpmanager-v209';
+const CACHE_NAME = 'fpmanager-v210';
 
 const urlsToCache = [
   './',
@@ -172,12 +172,19 @@ self.addEventListener('fetch', event => {
           return response;
         })
         .catch(() => {
-          return caches.match(event.request, { ignoreSearch: true }).then(cachedResponse => {
+          return caches.match(event.request, { ignoreSearch: true }).then(async cachedResponse => {
             if (cachedResponse) {
               return cachedResponse;
             }
             if (url.endsWith('.html') || event.request.mode === 'navigate') {
-              return caches.match('./index.html', { ignoreSearch: true });
+              const indexFallback = await caches.match('./index.html', { ignoreSearch: true });
+              if (indexFallback) {
+                return indexFallback;
+              }
+              return new Response(
+                '<!DOCTYPE html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Offline - FPManager</title></head><body style="font-family:sans-serif;display:flex;align-items:center;justify-content:center;min-height:100vh;margin:0;background:#18181b;color:#f4f4f5;text-align:center;padding:24px;"><div><h2 style="margin-bottom:8px;">Koneksi Terputus</h2><p style="color:#a1a1aa;font-size:14px;">Halaman tidak dapat dimuat. Pastikan koneksi atau server lokal aktif.</p><button onclick="location.reload()" style="margin-top:16px;padding:10px 20px;border-radius:12px;border:none;background:#4f46e5;color:#fff;font-weight:600;cursor:pointer;">Muat Ulang</button></div></body></html>',
+                { status: 503, statusText: 'Service Unavailable', headers: { 'Content-Type': 'text/html; charset=utf-8' } }
+              );
             }
             return Response.error();
           });

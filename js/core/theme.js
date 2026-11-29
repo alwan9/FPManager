@@ -115,23 +115,119 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 
-  // Sidebar Toggle (Buka / Tutup)
+  // Sidebar Toggle (Buka / Tutup) & Floating Edge Pill Toggle
   const sidebar = document.querySelector('aside');
-  const isCollapsed = localStorage.getItem('sidebar_collapsed') === 'true';
-  if (sidebar && isCollapsed && window.innerWidth >= 768) {
-    sidebar.classList.add('sidebar-collapsed');
-  }
+  if (sidebar) {
+    const isCollapsed = localStorage.getItem('sidebar_collapsed') === 'true';
+    if (isCollapsed && window.innerWidth >= 768) {
+      sidebar.classList.add('sidebar-collapsed');
+    }
 
-  const sidebarToggleButtons = document.querySelectorAll('#sidebarToggleBtn, .sidebarToggleBtn, .sidebar-toggle-trigger');
-  sidebarToggleButtons.forEach(btn => {
-    btn.addEventListener('click', (e) => {
+    // Inject circular < / > toggle button on the right edge of the floating sidebar
+    let edgeToggleBtn = sidebar.querySelector('.sidebar-edge-toggle');
+    if (!edgeToggleBtn) {
+      edgeToggleBtn = document.createElement('button');
+      edgeToggleBtn.type = 'button';
+      edgeToggleBtn.className = 'sidebar-edge-toggle hidden md:flex';
+      edgeToggleBtn.setAttribute('aria-label', 'Buka/Tutup Sidebar');
+      edgeToggleBtn.innerHTML = '<i class="fa-solid fa-chevron-left text-[11px]"></i>';
+      sidebar.appendChild(edgeToggleBtn);
+    }
+
+    const syncEdgeToggleIcon = () => {
+      if (!edgeToggleBtn) return;
+      const collapsed = sidebar.classList.contains('sidebar-collapsed');
+      edgeToggleBtn.title = collapsed ? 'Buka Sidebar' : 'Tutup Sidebar';
+      edgeToggleBtn.innerHTML = collapsed
+        ? '<i class="fa-solid fa-chevron-right text-[11px]"></i>'
+        : '<i class="fa-solid fa-chevron-left text-[11px]"></i>';
+    };
+    syncEdgeToggleIcon();
+
+    // Inject clean section labels ("Menu" & "Akun") and tooltips for collapsed mode
+    const navMenu = sidebar.querySelector('#navMenu');
+    if (navMenu) {
+      if (!navMenu.querySelector('.sidebar-section-label')) {
+        const menuLabel = document.createElement('div');
+        menuLabel.className = 'sidebar-section-label';
+        menuLabel.textContent = 'Menu';
+        navMenu.insertBefore(menuLabel, navMenu.firstChild);
+
+        const accountTarget = navMenu.querySelector('a[href*="user-management.html"], a[href*="pengaturan.html"]');
+        if (accountTarget) {
+          const accountLabel = document.createElement('div');
+          accountLabel.className = 'sidebar-section-label mt-2';
+          accountLabel.textContent = 'Akun';
+          navMenu.insertBefore(accountLabel, accountTarget);
+        }
+      }
+
+      navMenu.querySelectorAll('.sidebar-link').forEach(link => {
+        if (!link.getAttribute('title')) {
+          const span = link.querySelector('span');
+          if (span && span.textContent.trim()) {
+            link.setAttribute('title', span.textContent.trim());
+          }
+        }
+      });
+
+      const installBtn = navMenu.querySelector('#pwaInstallBtn');
+      const logoutBtn = navMenu.querySelector('button[onclick*="Auth.logout"]');
+      const logoutWrap = (logoutBtn && logoutBtn.parentElement && logoutBtn.parentElement !== navMenu)
+        ? logoutBtn.parentElement
+        : null;
+
+      if (logoutWrap || installBtn) {
+        let bottomFooter = navMenu.querySelector('.sidebar-bottom-footer');
+        if (!bottomFooter) {
+          bottomFooter = document.createElement('div');
+          bottomFooter.className = 'sidebar-bottom-footer';
+          navMenu.appendChild(bottomFooter);
+        }
+
+        if (installBtn) {
+          const wasHidden = installBtn.classList.contains('hidden');
+          installBtn.className = 'sidebar-install-card' + (wasHidden ? ' hidden' : '');
+          installBtn.setAttribute('title', 'Install Aplikasi');
+          installBtn.innerHTML = `
+            <div class="sidebar-install-card-top">
+              <div class="sidebar-install-icon-ring">
+                <i class="fa-solid fa-download"></i>
+              </div>
+              <div class="sidebar-install-card-details">
+                <span class="sidebar-install-kicker">FPManager App</span>
+                <span class="sidebar-install-title" data-i18n="nav-install">Install Aplikasi</span>
+              </div>
+            </div>
+            <p class="sidebar-install-desc">Akses cepat &amp; praktis langsung dari perangkat Anda.</p>
+            <span class="sidebar-install-cta">Download</span>
+          `;
+          bottomFooter.appendChild(installBtn);
+        }
+
+        if (logoutWrap) {
+          logoutWrap.classList.add('sidebar-logout-wrap');
+          logoutWrap.classList.remove('mt-4', 'pt-4');
+          bottomFooter.appendChild(logoutWrap);
+        }
+      }
+    }
+
+    const handleSidebarToggle = (e) => {
       e.preventDefault();
-      if (!sidebar) return;
       sidebar.classList.toggle('sidebar-collapsed');
       const collapsedNow = sidebar.classList.contains('sidebar-collapsed');
       localStorage.setItem('sidebar_collapsed', collapsedNow ? 'true' : 'false');
+      syncEdgeToggleIcon();
+    };
+
+    edgeToggleBtn.addEventListener('click', handleSidebarToggle);
+
+    const sidebarToggleButtons = document.querySelectorAll('#sidebarToggleBtn, .sidebarToggleBtn, .sidebar-toggle-trigger');
+    sidebarToggleButtons.forEach(btn => {
+      btn.addEventListener('click', handleSidebarToggle);
     });
-  });
+  }
 
   // Initialize iOS 27 Liquid Glass Drag Gesture for Mobile Bottom Bar
   initMobileBottomNavLiquidDrag();

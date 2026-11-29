@@ -427,8 +427,11 @@ html.dark .status-filter-btn:hover {
 /* 8. Sidebar adjustments */
 html.dark aside.bg-zinc-900,
 html.dark aside {
-  background-color: #18181b !important;
-  border-color: #27272a !important;
+  background: linear-gradient(160deg, rgba(32, 32, 44, 0.42) 0%, rgba(16, 16, 24, 0.28) 100%) !important;
+  -webkit-backdrop-filter: blur(24px) saturate(200%) !important;
+  backdrop-filter: blur(24px) saturate(200%) !important;
+  border: 1px solid rgba(255, 255, 255, 0.18) !important;
+  box-shadow: 0 16px 42px rgba(0, 0, 0, 0.45), inset 0 1.5px 1px rgba(255, 255, 255, 0.22), inset 0 -1px 1px rgba(255, 255, 255, 0.06) !important;
 }
 
 /* 9. Universal Table & DataTables Overrides for Dark Mode */
