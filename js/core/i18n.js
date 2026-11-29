@@ -169,7 +169,7 @@ const TRANSLATIONS = {
 
     // Table Columns
     "tbl-th-id": "ID",
-    "tbl-th-date": "Tanggal",
+    "tbl-th-date": "Tanggal Dibuat",
     "tbl-th-name": "Nama Projek",
     "tbl-th-client": "Pelanggan",
     "tbl-th-wa": "WhatsApp",
@@ -446,7 +446,7 @@ const TRANSLATIONS = {
 
     // Table Columns
     "tbl-th-id": "ID",
-    "tbl-th-date": "Date",
+    "tbl-th-date": "Created Date",
     "tbl-th-name": "Project Name",
     "tbl-th-client": "Customer",
     "tbl-th-wa": "WhatsApp",

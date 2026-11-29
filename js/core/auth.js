@@ -419,14 +419,63 @@ const Auth = {
             if (!freshUser.avatar) {
               freshUser.avatar = freshUser.url_profile || freshUser.urlprofile || freshUser.foto || freshUser.photo || freshUser.Url_profile || "";
             }
+            if (!freshUser.backdrop) {
+              freshUser.backdrop = freshUser.url_backdrop || freshUser.urlbackdrop || freshUser.cover || freshUser.Url_backdrop || "";
+            }
+            // Preserve valid local backdrop if server returns empty
+            const uid = currentUser.id || currentUser.username || "usr";
+            const existingBackdrop = currentUser.backdrop || localStorage.getItem('fp_backdrop_' + uid) || localStorage.getItem('fp_backdrop_cache_' + uid);
+            if (!freshUser.backdrop && existingBackdrop) {
+              freshUser.backdrop = existingBackdrop;
+            }
             Auth.syncUserSession(freshUser);
             if (typeof loadProfileData === 'function') {
               loadProfileData();
+            }
+            if (typeof loadProfileBackdrop === 'function') {
+              loadProfileBackdrop(freshUser);
             }
           }
         }
       }
     } catch (e) { }
+  },
+
+  initHeartbeat: () => {
+    if (!Auth.getToken()) return;
+    if (window._fpmHeartbeatActive) return;
+    window._fpmHeartbeatActive = true;
+
+    const sendPulse = async () => {
+      const token = Auth.getToken();
+      if (!token) {
+        window._fpmHeartbeatActive = false;
+        return;
+      }
+      if (document.visibilityState !== 'visible') return;
+      if (typeof API !== 'undefined' && typeof API.sendHeartbeat === 'function') {
+        try {
+          await API.sendHeartbeat();
+        } catch (e) { }
+      }
+    };
+
+    // Immediate heartbeat on init
+    sendPulse();
+
+    // Heartbeat every 50 seconds (safe margin inside 2-minute cutoff)
+    setInterval(sendPulse, 50000);
+
+    // Send pulse on visibility / tab focus change
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') {
+        sendPulse();
+      }
+    });
+
+    window.addEventListener('focus', () => {
+      sendPulse();
+    });
   },
 
   checkLogin: () => {
@@ -453,6 +502,7 @@ const Auth = {
       Auth.applyMenuPermissions();
       Auth.applyButtonPermissions();
       Auth.refreshCurrentUserProfile();
+      Auth.initHeartbeat();
     }
   },
 
@@ -1258,6 +1308,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
   Auth.checkLogin();
   Auth.initMobileBottomNavScrollToTop();
+  Auth.initHeartbeat();
 
   // Initial and periodic notification badge sync
   if (Auth.isLoggedIn()) {

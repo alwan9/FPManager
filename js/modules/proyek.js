@@ -501,9 +501,26 @@ function initTable(data) {
       },
       {
         data: 'tanggal',
-        visible: false,
+        className: 'whitespace-nowrap text-zinc-700 dark:text-zinc-300 font-medium',
         render: function (data, type, row) {
-          return (row && (row.tanggal || row.createdAt)) || data || '';
+          const rawDate = (row && (row.createdAt || row.tanggal)) || data || '';
+          if (!rawDate) return type === 'sort' ? 0 : '<span class="text-zinc-400 text-xs italic">-</span>';
+
+          const d = new Date(rawDate);
+          if (isNaN(d.getTime())) {
+            return type === 'sort' ? rawDate : `<span class="text-xs text-zinc-700 dark:text-zinc-300 font-medium whitespace-nowrap">${escapeHtml(rawDate)}</span>`;
+          }
+
+          // Return timestamp for exact, high-precision chronological sorting
+          if (type === 'sort' || type === 'type') {
+            return d.getTime();
+          }
+
+          const monthsId = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+          const day = String(d.getDate()).padStart(2, '0');
+          const month = monthsId[d.getMonth()];
+          const year = d.getFullYear();
+          return `<span class="text-xs text-zinc-700 dark:text-zinc-300 font-medium whitespace-nowrap">${day} ${month} ${year}</span>`;
         }
       },
       {
@@ -842,10 +859,7 @@ function initTable(data) {
         defaultContent: 99
       }
     ],
-    orderFixed: {
-      pre: [[14, 'asc']]
-    },
-    order: [[2, 'desc']], // Urutkan berdasarkan ID proyek terbaru (kolom ID sekarang di indeks 2)
+    order: [[3, 'desc'], [2, 'desc']], // Tampilan awal: proyek terbaru di urutan paling atas berdasarkan Tanggal Dibuat (kolom 3) & ID (kolom 2)
     language: (typeof CONFIG !== 'undefined' && CONFIG.LANG === 'en') ? {
       search: "Search Project:",
       lengthMenu: "Show _MENU_ projects",

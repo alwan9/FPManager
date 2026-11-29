@@ -5,6 +5,7 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   loadProfileData();
+  loadProfileBackdrop();
 
   // Attach submit listeners
   const infoForm = document.getElementById('profileInfoForm');
@@ -104,6 +105,9 @@ function loadProfileData() {
     else if (ua.includes("Edg")) browserName = "Microsoft Edge";
     browserEl.textContent = browserName;
   }
+
+  // Render Profile Backdrop / Cover
+  loadProfileBackdrop(user);
 }
 
 // =================================================================
@@ -715,27 +719,56 @@ async function handleSaveProfileInfo(e) {
 
 // =================================================================
 // SISTEM PROFILE BACKDROP / COVER FOTO
-// =================================================================
 function loadProfileBackdrop(user) {
   if (!user && typeof Auth !== 'undefined' && typeof Auth.getUser === 'function') {
     user = Auth.getUser();
   }
   if (!user) return;
   const userId = user.id || user.username || 'usr';
-  const backdrop = user.backdrop || localStorage.getItem('fp_backdrop_' + userId) || '';
+  
+  // Multi-tier fallback: Session/User Object -> Local Persistent -> Local Cache
+  const localSaved = localStorage.getItem('fp_backdrop_' + userId);
+  const localCache = localStorage.getItem('fp_backdrop_cache_' + userId);
+  const backdrop = (user.backdrop && String(user.backdrop).trim()) 
+    ? String(user.backdrop).trim() 
+    : (localSaved || localCache || '');
 
   const backdropEl = document.getElementById('profileBackdropImage');
+  const backdropImg = document.getElementById('profileBackdropImg');
   const btnRemove = document.getElementById('btnRemoveBackdrop');
 
-  if (backdropEl) {
-    if (backdrop && backdrop.trim()) {
-      const formatted = (typeof Auth !== 'undefined' && typeof Auth.formatAvatarUrl === 'function') ? Auth.formatAvatarUrl(backdrop) : backdrop;
-      backdropEl.style.backgroundImage = 'url("' + sanitizeUrl(formatted) + '")';
-      if (btnRemove) btnRemove.classList.remove('hidden');
-    } else {
-      backdropEl.style.backgroundImage = 'none';
-      if (btnRemove) btnRemove.classList.add('hidden');
+  if (backdrop && backdrop.trim()) {
+    const formatted = (typeof Auth !== 'undefined' && typeof Auth.formatAvatarUrl === 'function') 
+      ? Auth.formatAvatarUrl(backdrop) 
+      : backdrop;
+    const safeUrl = (typeof sanitizeUrl === 'function') ? sanitizeUrl(formatted) : formatted;
+
+    if (backdropEl) {
+      backdropEl.style.backgroundImage = 'url("' + safeUrl + '")';
     }
+
+    if (backdropImg) {
+      backdropImg.src = safeUrl;
+      backdropImg.classList.remove('hidden');
+      backdropImg.classList.remove('opacity-0');
+      // If remote image fails or 403s on Google Drive CDN, instantly fallback to local cache
+      backdropImg.onerror = function () {
+        if (localCache && this.src !== localCache) {
+          this.src = localCache;
+          if (backdropEl) backdropEl.style.backgroundImage = 'url("' + localCache + '")';
+        }
+      };
+    }
+
+    if (btnRemove) btnRemove.classList.remove('hidden');
+  } else {
+    if (backdropEl) backdropEl.style.backgroundImage = 'none';
+    if (backdropImg) {
+      backdropImg.src = '';
+      backdropImg.classList.add('hidden');
+      backdropImg.classList.add('opacity-0');
+    }
+    if (btnRemove) btnRemove.classList.add('hidden');
   }
 }
 
@@ -756,30 +789,79 @@ function handleBackdropFileSelect(e) {
     return;
   }
 
+  const backdropEl = document.getElementById('profileBackdropImage');
+  const backdropImg = document.getElementById('profileBackdropImg');
+  const loadingOverlay = document.getElementById('backdropLoadingOverlay');
+  const btnRemove = document.getElementById('btnRemoveBackdrop');
+
+  // 1. INSTANT OPTIMISTIC PREVIEW (Zero Latency Display)
+  let instantBlobUrl = '';
+  try {
+    instantBlobUrl = URL.createObjectURL(file);
+    if (backdropEl) backdropEl.style.backgroundImage = 'url("' + instantBlobUrl + '")';
+    if (backdropImg) {
+      backdropImg.src = instantBlobUrl;
+      backdropImg.classList.remove('hidden');
+      backdropImg.classList.remove('opacity-0');
+    }
+    if (loadingOverlay) loadingOverlay.classList.remove('hidden');
+    if (btnRemove) btnRemove.classList.remove('hidden');
+  } catch (blobErr) {
+    console.warn('Instant preview blob warning:', blobErr);
+  }
+
+  // 2. High-Performance Client Compression & Processing
   const reader = new FileReader();
   reader.onload = function (evt) {
     const img = new Image();
     img.onload = function () {
-      // Compress and scale to banner resolution (max 1280px wide, max 480px high)
-      const maxW = 1280;
-      const maxH = 480;
-      let targetW = img.width;
-      let targetH = img.height;
+      try {
+        const maxW = 1440;
+        const maxH = 540;
+        let targetW = img.width;
+        let targetH = img.height;
 
-      const scale = Math.min(1, maxW / targetW, maxH / targetH);
-      targetW = Math.round(targetW * scale);
-      targetH = Math.round(targetH * scale);
+        const scale = Math.min(1, maxW / targetW, maxH / targetH);
+        targetW = Math.round(targetW * scale);
+        targetH = Math.round(targetH * scale);
 
-      const canvas = document.createElement('canvas');
-      canvas.width = targetW;
-      canvas.height = targetH;
-      const ctx = canvas.getContext('2d');
-      ctx.drawImage(img, 0, 0, targetW, targetH);
+        const canvas = document.createElement('canvas');
+        canvas.width = targetW;
+        canvas.height = targetH;
+        const ctx = canvas.getContext('2d');
+        ctx.imageSmoothingEnabled = true;
+        ctx.imageSmoothingQuality = 'high';
+        ctx.drawImage(img, 0, 0, targetW, targetH);
 
-      const compressedDataUrl = canvas.toDataURL('image/jpeg', 0.82);
-      saveProfileBackdrop(compressedDataUrl);
+        const compressedDataUrl = canvas.toDataURL('image/jpeg', 0.85);
+
+        // Clean up temporary object URL to prevent memory leaks
+        if (instantBlobUrl) {
+          try { URL.revokeObjectURL(instantBlobUrl); } catch (e) {}
+        }
+
+        saveProfileBackdrop(compressedDataUrl);
+      } catch (procErr) {
+        console.error('Backdrop canvas compression error:', procErr);
+        if (loadingOverlay) loadingOverlay.classList.add('hidden');
+        if (typeof Toast !== 'undefined') Toast.error('Error', 'Gagal memproses gambar sampul.');
+      }
+    };
+    img.onerror = function () {
+      if (instantBlobUrl) {
+        try { URL.revokeObjectURL(instantBlobUrl); } catch (e) {}
+      }
+      if (loadingOverlay) loadingOverlay.classList.add('hidden');
+      if (typeof Toast !== 'undefined') Toast.error('Error', 'Gagal membaca format gambar.');
     };
     img.src = evt.target.result;
+  };
+  reader.onerror = function () {
+    if (instantBlobUrl) {
+      try { URL.revokeObjectURL(instantBlobUrl); } catch (e) {}
+    }
+    if (loadingOverlay) loadingOverlay.classList.add('hidden');
+    if (typeof Toast !== 'undefined') Toast.error('Error', 'Gagal membuka file dari perangkat.');
   };
   reader.readAsDataURL(file);
 
@@ -791,44 +873,53 @@ async function saveProfileBackdrop(dataUrl) {
   if (isBackdropSubmitting || !dataUrl) return;
   isBackdropSubmitting = true;
 
-  const user = (typeof Auth !== 'undefined' && Auth.getUser) ? Auth.getUser() : JSON.parse(sessionStorage.getItem('user') || localStorage.getItem('user') || '{}');
+  const user = (typeof Auth !== 'undefined' && Auth.getUser) 
+    ? Auth.getUser() 
+    : JSON.parse(sessionStorage.getItem('user') || localStorage.getItem('user') || '{}');
   const userId = user.id || user.username || 'USR-001';
 
-  // Preview immediately
-  const backdropEl = document.getElementById('profileBackdropImage');
-  if (backdropEl) {
-    backdropEl.style.backgroundImage = 'url("' + dataUrl + '")';
-  }
-  const btnRemove = document.getElementById('btnRemoveBackdrop');
-  if (btnRemove) {
-    btnRemove.classList.remove('hidden');
-  }
+  const loadingOverlay = document.getElementById('backdropLoadingOverlay');
+  if (loadingOverlay) loadingOverlay.classList.remove('hidden');
 
   if (typeof Toast !== 'undefined') {
     Toast.info('Menyimpan Sampul...', 'Foto sampul sedang diproses dan diunggah.');
   }
 
+  // 1. Immediately cache Base64 locally so it is NEVER lost
+  localStorage.setItem('fp_backdrop_cache_' + userId, dataUrl);
+  localStorage.setItem('fp_backdrop_' + userId, dataUrl);
+  user.backdrop = dataUrl;
+  if (typeof Auth !== 'undefined' && typeof Auth.syncUserSession === 'function') {
+    Auth.syncUserSession(user);
+  } else {
+    sessionStorage.setItem('user', JSON.stringify(user));
+    if (localStorage.getItem('user')) localStorage.setItem('user', JSON.stringify(user));
+  }
+
   let finalBackdrop = dataUrl;
 
   try {
+    // 2. Upload to Cloud Drive
     if (dataUrl.startsWith('data:image/')) {
       const ext = dataUrl.split(';')[0].split('/')[1] || 'jpg';
-      const folderId = (typeof CONFIG !== 'undefined' && CONFIG.PROFILE_FOLDER_ID) ? CONFIG.PROFILE_FOLDER_ID : '1ps66jVi9PYmw8a9BWV_tgyBjYsiKnKXE';
+      const folderId = (typeof CONFIG !== 'undefined' && CONFIG.PROFILE_FOLDER_ID) 
+        ? CONFIG.PROFILE_FOLDER_ID 
+        : '1ps66jVi9PYmw8a9BWV_tgyBjYsiKnKXE';
       try {
         const uploadRes = await API.uploadFile('backdrop-' + userId + '.' + ext, 'image/' + ext, dataUrl, { isProfile: true, folderId: folderId });
         if (uploadRes && uploadRes.success && uploadRes.url) {
           finalBackdrop = uploadRes.url;
         } else {
-          console.warn('Drive upload fallback: using dataUrl for backdrop');
+          console.warn('Drive upload fallback: keeping high-res cached dataUrl');
           finalBackdrop = dataUrl;
         }
       } catch (uploadErr) {
-        console.warn('Drive upload error fallback:', uploadErr);
+        console.warn('Drive upload warning fallback:', uploadErr);
         finalBackdrop = dataUrl;
       }
     }
 
-    // Persist locally
+    // 3. Update session & permanent storage
     localStorage.setItem('fp_backdrop_' + userId, finalBackdrop);
     user.backdrop = finalBackdrop;
     if (typeof Auth !== 'undefined' && typeof Auth.syncUserSession === 'function') {
@@ -838,15 +929,20 @@ async function saveProfileBackdrop(dataUrl) {
       if (localStorage.getItem('user')) localStorage.setItem('user', JSON.stringify(user));
     }
 
-    // Persist to database if supported
+    // 4. Persist to Database Sheet
     if (typeof API !== 'undefined' && typeof API.updateUser === 'function') {
-      await API.updateUser(userId, { backdrop: finalBackdrop });
+      try {
+        await API.updateUser(userId, { backdrop: finalBackdrop });
+      } catch (dbErr) {
+        console.warn('Database updateUser backdrop warning:', dbErr);
+      }
     }
 
+    // 5. Re-render UI
     loadProfileBackdrop(user);
 
     if (typeof Toast !== 'undefined') {
-      Toast.success('Sampul Diperbarui', 'Foto sampul profil berhasil disimpan.');
+      Toast.success('Sampul Diperbarui', 'Foto sampul profil berhasil disimpan!');
     } else if (typeof showToast === 'function') {
       showToast('Foto sampul profil berhasil disimpan!', 'success');
     }
@@ -854,15 +950,19 @@ async function saveProfileBackdrop(dataUrl) {
     console.error('Save backdrop error:', err);
     if (typeof Toast !== 'undefined') Toast.error('Error', 'Terjadi kesalahan saat menyimpan foto sampul.');
   } finally {
+    if (loadingOverlay) loadingOverlay.classList.add('hidden');
     isBackdropSubmitting = false;
   }
 }
 
 async function removeProfileBackdrop() {
-  const user = (typeof Auth !== 'undefined' && Auth.getUser) ? Auth.getUser() : JSON.parse(sessionStorage.getItem('user') || localStorage.getItem('user') || '{}');
+  const user = (typeof Auth !== 'undefined' && Auth.getUser) 
+    ? Auth.getUser() 
+    : JSON.parse(sessionStorage.getItem('user') || localStorage.getItem('user') || '{}');
   const userId = user.id || user.username || 'USR-001';
 
   localStorage.removeItem('fp_backdrop_' + userId);
+  localStorage.removeItem('fp_backdrop_cache_' + userId);
   user.backdrop = '';
   delete user.backdrop;
 
@@ -876,6 +976,12 @@ async function removeProfileBackdrop() {
   const backdropEl = document.getElementById('profileBackdropImage');
   if (backdropEl) {
     backdropEl.style.backgroundImage = 'none';
+  }
+  const backdropImg = document.getElementById('profileBackdropImg');
+  if (backdropImg) {
+    backdropImg.src = '';
+    backdropImg.classList.add('hidden');
+    backdropImg.classList.add('opacity-0');
   }
   const btnRemove = document.getElementById('btnRemoveBackdrop');
   if (btnRemove) {

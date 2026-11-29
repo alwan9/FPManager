@@ -197,7 +197,7 @@
       <a href="pages/tambah-proyek.html"
         class="flex flex-col items-center justify-center -mt-5 flex-1 group focus:outline-none" title="Tambah Projek">
         <div
-          class="w-11 h-11 rounded-full bg-gradient-to-tr from-indigo-600 to-indigo-500 text-white flex items-center justify-center shadow-lg shadow-indigo-600/40 border-4 border-zinc-900 group-hover:scale-105 active:scale-95 transition-all">
+          class="w-11 h-11 min-w-[2.75rem] min-h-[2.75rem] shrink-0 aspect-square rounded-full bg-gradient-to-tr from-indigo-600 to-indigo-500 text-white flex items-center justify-center shadow-lg shadow-indigo-600/40 border-4 border-zinc-900 group-hover:scale-105 active:scale-95 transition-all">
           <i class="fa-solid fa-plus text-base"></i>
         </div>
         <span class="text-[10px] font-bold text-zinc-200 mt-0.5" data-i18n="nav-tambah">Tambah</span>
@@ -278,7 +278,7 @@
           </span>
           <div class="relative">
             <button id="profileDropdownBtn"
-              class="h-8 w-8 bg-indigo-600 text-white rounded-full flex items-center justify-center font-bold text-sm shadow hover:bg-indigo-700 transition-colors focus:outline-none"
+              class="h-8 w-8 min-w-[2rem] min-h-[2rem] shrink-0 aspect-square bg-indigo-600 text-white rounded-full flex items-center justify-center font-bold text-sm shadow hover:bg-indigo-700 transition-colors focus:outline-none"
               title="Menu Profil">
               A
             </button>
@@ -487,6 +487,108 @@
             </div>
           </div>
 
+        </div>
+
+        <!-- Super Admin: Active Users Real-Time Monitoring Section (Khusus Super Admin) -->
+        <div id="superAdminActiveUsersSection" class="hidden space-y-3.5 mb-6">
+          <div class="bg-white dark:bg-zinc-900 rounded-2xl border border-zinc-200 dark:border-zinc-800 p-3.5 sm:p-5 md:p-6 shadow-sm">
+            
+            <!-- Header: Title, Live Status Badge, Auto-Refresh Interval, & Refresh Button -->
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-zinc-100 dark:border-zinc-800 pb-4 mb-4">
+              <div class="flex items-center space-x-3">
+                <div class="w-10 h-10 rounded-xl bg-indigo-50 dark:bg-indigo-950/50 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0">
+                  <i class="fa-solid fa-users-viewfinder text-lg"></i>
+                </div>
+                <div>
+                  <div class="flex items-center space-x-2">
+                    <h3 class="text-base sm:text-lg font-bold text-zinc-900 dark:text-zinc-100 tracking-tight">
+                      Monitoring Pengguna Aktif
+                    </h3>
+                    <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800">
+                      <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                      Real-time
+                    </span>
+                  </div>
+                  <p class="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">
+                    Pantau status aktivitas dan kehadiran online pengguna sistem secara real-time
+                  </p>
+                </div>
+              </div>
+
+              <div class="flex items-center space-x-2 self-end sm:self-auto">
+                <span id="activeUsersLastUpdated" class="text-[11px] text-zinc-400 font-medium">Memuat data...</span>
+                <button type="button" id="btnRefreshActiveUsers" onclick="refreshActiveUsersMonitoring(true)"
+                  class="p-2 text-zinc-500 hover:text-indigo-600 dark:text-zinc-400 dark:hover:text-indigo-400 hover:bg-zinc-100 dark:hover:bg-zinc-800 rounded-xl transition-all focus:outline-none cursor-pointer"
+                  title="Perbarui status pengguna sekarang">
+                  <i id="activeUsersRefreshIcon" class="fa-solid fa-arrows-rotate text-sm"></i>
+                </button>
+              </div>
+            </div>
+
+            <!-- Mini Summary Stats Cards (Total Aktif, Total Terdaftar, Total Offline) -->
+            <div class="grid grid-cols-3 gap-2 sm:gap-4 mb-4">
+              <!-- Stat 1: Total Pengguna Aktif (Online) -->
+              <div class="bg-emerald-50/70 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800/60 rounded-xl p-3 flex flex-col justify-between">
+                <div class="flex items-center justify-between">
+                  <span class="text-[10px] sm:text-xs font-semibold uppercase tracking-wider text-emerald-700 dark:text-emerald-400">Pengguna Aktif</span>
+                  <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 shadow-sm shadow-emerald-500/50 animate-pulse"></span>
+                </div>
+                <div class="mt-1">
+                  <span id="statActiveUsersCount" class="text-lg sm:text-2xl font-extrabold text-emerald-700 dark:text-emerald-300">-</span>
+                  <span class="text-[10px] text-emerald-600/80 dark:text-emerald-400/80 ml-1 font-medium">Online</span>
+                </div>
+              </div>
+
+              <!-- Stat 2: Total Pengguna Terdaftar -->
+              <div class="bg-indigo-50/70 dark:bg-indigo-950/30 border border-indigo-200 dark:border-indigo-800/60 rounded-xl p-3 flex flex-col justify-between">
+                <div class="flex items-center justify-between">
+                  <span class="text-[10px] sm:text-xs font-semibold uppercase tracking-wider text-indigo-700 dark:text-indigo-400">Total Terdaftar</span>
+                  <i class="fa-solid fa-users text-xs text-indigo-500"></i>
+                </div>
+                <div class="mt-1">
+                  <span id="statRegisteredUsersCount" class="text-lg sm:text-2xl font-extrabold text-indigo-700 dark:text-indigo-300">-</span>
+                  <span class="text-[10px] text-indigo-600/80 dark:text-indigo-400/80 ml-1 font-medium">User</span>
+                </div>
+              </div>
+
+              <!-- Stat 3: Total Pengguna Offline -->
+              <div class="bg-zinc-100/80 dark:bg-zinc-800/50 border border-zinc-200 dark:border-zinc-700 rounded-xl p-3 flex flex-col justify-between">
+                <div class="flex items-center justify-between">
+                  <span class="text-[10px] sm:text-xs font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">Pengguna Offline</span>
+                  <span class="w-2.5 h-2.5 rounded-full bg-zinc-400"></span>
+                </div>
+                <div class="mt-1">
+                  <span id="statOfflineUsersCount" class="text-lg sm:text-2xl font-extrabold text-zinc-700 dark:text-zinc-300">-</span>
+                  <span class="text-[10px] text-zinc-500 ml-1 font-medium">Offline</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Active Users Table / List -->
+            <div class="overflow-x-auto rounded-xl border border-zinc-100 dark:border-zinc-800">
+              <table class="w-full text-left text-xs min-w-[500px]">
+                <thead class="bg-zinc-50 dark:bg-zinc-800/60 text-zinc-500 dark:text-zinc-400 font-semibold border-b border-zinc-100 dark:border-zinc-800">
+                  <tr>
+                    <th class="py-2.5 px-3 sm:px-4">Pengguna</th>
+                    <th class="py-2.5 px-3 sm:px-4">Role</th>
+                    <th class="py-2.5 px-3 sm:px-4 text-center">Status</th>
+                    <th class="py-2.5 px-3 sm:px-4 text-right">Aktivitas Terakhir</th>
+                  </tr>
+                </thead>
+                <tbody id="activeUsersTableBody" class="divide-y divide-zinc-100 dark:divide-zinc-800">
+                  <tr>
+                    <td colspan="4" class="py-6 text-center text-zinc-400">
+                      <div class="flex items-center justify-center space-x-2">
+                        <i class="fa-solid fa-circle-notch fa-spin text-indigo-500"></i>
+                        <span>Memuat status pengguna...</span>
+                      </div>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+          </div>
         </div>
 
         <!-- Grid Chart and Recent activities -->

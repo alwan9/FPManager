@@ -1421,6 +1421,34 @@ const API = {
     }
   },
 
+  // Super Admin: Active Users Real-Time Monitoring
+  getActiveUsers: async () => {
+    try {
+      const url = API.getAuthUrl("getActiveUsers") + `&_t=${Date.now()}`;
+      const response = await fetch(url);
+      const result = await response.json();
+      if (handleUnauthorized(result)) return { success: false, message: "Unauthorized", data: null };
+      return result;
+    } catch (e) {
+      console.error("API getActiveUsers error:", e);
+      return { success: false, message: e.message, data: null };
+    }
+  },
+
+  // Lightweight Heartbeat to maintain online status
+  sendHeartbeat: async () => {
+    try {
+      const token = API.getToken();
+      if (!token) return { success: false, message: "No active token" };
+      const body = new URLSearchParams();
+      API.appendAuthBody(body, "heartbeat");
+      const response = await fetch(CONFIG.API_URL, { method: "POST", body });
+      return await response.json();
+    } catch (e) {
+      return { success: false, message: e.message };
+    }
+  },
+
   addUser: async (userData) => {
     const lockKey = `addUser:${userData.username || userData.email || ''}`;
     return API.runGuardedMutation(lockKey, async () => {

@@ -172,7 +172,7 @@ function createNotificationPrompt() {
 
   const prompt = document.createElement('div');
   prompt.id = 'pwa-notification-prompt';
-  prompt.className = 'fixed bottom-20 left-4 right-4 md:left-auto md:right-6 md:w-96 bg-zinc-900 text-white rounded-2xl shadow-2xl p-5 border border-zinc-800 flex flex-col gap-4 z-[9998] transition-all duration-500 ease-out transform translate-y-10 opacity-0';
+  prompt.className = 'fixed bottom-[calc(100px+env(safe-area-inset-bottom,0px))] left-4 right-4 md:bottom-6 md:left-auto md:right-6 md:w-96 bg-zinc-900 text-white rounded-2xl shadow-2xl p-5 border border-zinc-800 flex flex-col gap-4 z-[9998] transition-all duration-500 ease-out transform translate-y-10 opacity-0';
 
   prompt.innerHTML = `
     <div style="z-index: 99999999999999999999;" class="flex items-start space-x-3">
@@ -251,7 +251,7 @@ function showIOSInstallPrompt(callback) {
   if (isIOS && !isStandalone && sessionStorage.getItem('pwa_ios_prompt_dismissed') !== 'true') {
     const prompt = document.createElement('div');
     prompt.id = 'pwa-ios-prompt';
-    prompt.className = 'fixed bottom-20 left-4 right-4 bg-zinc-900 text-white rounded-2xl shadow-2xl p-5 border border-zinc-800 flex flex-col gap-4 z-[9998] transition-all duration-500 ease-out transform translate-y-10 opacity-0';
+    prompt.className = 'fixed bottom-[calc(100px+env(safe-area-inset-bottom,0px))] left-4 right-4 md:bottom-6 md:left-auto md:right-6 md:w-96 bg-zinc-900 text-white rounded-2xl shadow-2xl p-5 border border-zinc-800 flex flex-col gap-4 z-[9998] transition-all duration-500 ease-out transform translate-y-10 opacity-0';
 
     prompt.innerHTML = `
       <div class="flex items-start justify-between">
@@ -309,7 +309,7 @@ function showAndroidInstallPrompt(callback) {
   if (!isStandalone && deferredPrompt && sessionStorage.getItem('pwa_install_prompt_dismissed') !== 'true') {
     const prompt = document.createElement('div');
     prompt.id = 'pwa-android-prompt';
-    prompt.className = 'fixed bottom-[500px] left-4 right-4 md:left-auto md:right-6 md:w-96 bg-zinc-900 text-white rounded-2xl shadow-2xl p-5 border border-zinc-800 flex flex-col gap-4 z-[9998] transition-all duration-500 ease-out transform translate-y-10 opacity-0';
+    prompt.className = 'fixed bottom-[calc(100px+env(safe-area-inset-bottom,0px))] left-4 right-4 md:bottom-6 md:left-auto md:right-6 md:w-96 bg-zinc-900 text-white rounded-2xl shadow-2xl p-5 border border-zinc-800 flex flex-col gap-4 z-[9998] transition-all duration-500 ease-out transform translate-y-10 opacity-0';
 
     prompt.innerHTML = `
       <div style="z-index: 99999;" class="flex items-start space-x-3">

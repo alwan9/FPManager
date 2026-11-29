@@ -970,69 +970,153 @@ label:has(input[type="checkbox"]:checked) {
   border-top-right-radius: 1.5rem !important;
 }
 
-/* Mobile Bottom Navigation Bar (#mobileBottomNav) Styling */
+/* ==========================================================================
+   iOS 27 LIQUID GLASS DESIGN TOKENS & SYSTEM ARCHITECTURE
+   Consistent Translucent Glassmorphism, Specular Highlights & Layering
+   ========================================================================== */
+
+:root {
+  /* Surface Layers (Light Mode) */
+  --liquid-glass-bg: rgba(255, 255, 255, 0.76);
+  --liquid-glass-bg-elevated: rgba(255, 255, 255, 0.85);
+  --liquid-glass-bg-subtle: rgba(255, 255, 255, 0.45);
+  --liquid-glass-bg-item: rgba(0, 0, 0, 0.035);
+  --liquid-glass-bg-hover: rgba(0, 0, 0, 0.06);
+  --liquid-glass-bg-active: rgba(99, 102, 241, 0.12);
+
+  /* Optical Filter Properties */
+  --liquid-glass-blur: 24px;
+  --liquid-glass-blur-heavy: 32px;
+  --liquid-glass-saturate: 180%;
+
+  /* Specular Highlight & Borders */
+  --liquid-glass-border: rgba(255, 255, 255, 0.70);
+  --liquid-glass-border-subtle: rgba(0, 0, 0, 0.06);
+  --liquid-glass-active-border: rgba(99, 102, 241, 0.28);
+  --liquid-glass-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.90);
+  --liquid-glass-highlight-subtle: inset 0 1px 0 rgba(255, 255, 255, 0.50);
+
+  /* Elevation Shadows */
+  --liquid-glass-shadow-sm: 0 4px 20px rgba(0, 0, 0, 0.04);
+  --liquid-glass-shadow-md: 0 12px 32px rgba(0, 0, 0, 0.07);
+  --liquid-glass-shadow-lg: 0 16px 40px rgba(0, 0, 0, 0.10);
+  --liquid-glass-shadow-dock: 0 16px 45px rgba(0, 0, 0, 0.12), 0 4px 12px rgba(0, 0, 0, 0.04);
+
+  /* Text & Icon Accents */
+  --liquid-glass-text-primary: #18181b;
+  --liquid-glass-text-secondary: #52525b;
+  --liquid-glass-accent: #4f46e5;
+  --liquid-glass-accent-glow: rgba(99, 102, 241, 0.20);
+}
+
+html.dark {
+  /* Surface Layers (Dark Mode) */
+  --liquid-glass-bg: rgba(18, 18, 24, 0.72);
+  --liquid-glass-bg-elevated: rgba(24, 24, 32, 0.82);
+  --liquid-glass-bg-subtle: rgba(18, 18, 24, 0.50);
+  --liquid-glass-bg-item: rgba(255, 255, 255, 0.04);
+  --liquid-glass-bg-hover: rgba(255, 255, 255, 0.08);
+  --liquid-glass-bg-active: rgba(99, 102, 241, 0.22);
+
+  /* Optical Filter Properties */
+  --liquid-glass-blur: 26px;
+  --liquid-glass-blur-heavy: 34px;
+  --liquid-glass-saturate: 195%;
+
+  /* Specular Highlight & Borders */
+  --liquid-glass-border: rgba(255, 255, 255, 0.15);
+  --liquid-glass-border-subtle: rgba(255, 255, 255, 0.08);
+  --liquid-glass-active-border: rgba(129, 140, 248, 0.35);
+  --liquid-glass-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.18);
+  --liquid-glass-highlight-subtle: inset 0 1px 0 rgba(255, 255, 255, 0.10);
+
+  /* Elevation Shadows */
+  --liquid-glass-shadow-sm: 0 4px 20px rgba(0, 0, 0, 0.35);
+  --liquid-glass-shadow-md: 0 14px 36px rgba(0, 0, 0, 0.50);
+  --liquid-glass-shadow-lg: 0 20px 50px rgba(0, 0, 0, 0.65);
+  --liquid-glass-shadow-dock: 0 20px 50px rgba(0, 0, 0, 0.60), 0 4px 16px rgba(0, 0, 0, 0.40);
+
+  /* Text & Icon Accents */
+  --liquid-glass-text-primary: #f4f4f5;
+  --liquid-glass-text-secondary: #a1a1aa;
+  --liquid-glass-accent: #818cf8;
+  --liquid-glass-accent-glow: rgba(129, 140, 248, 0.30);
+}
+
+/* ==========================================================================
+   Mobile Bottom Navigation: iOS 27 Floating Liquid Glass Dock
+   ========================================================================== */
 #mobileBottomNav {
-  background-color: #18181b !important;
-  background-color: rgba(24, 24, 27, 0.96) !important;
-  -webkit-backdrop-filter: blur(12px);
-  backdrop-filter: blur(12px);
-  border-top: 1px solid #27272a !important;
-  border-left: 1px solid #27272a !important;
-  border-right: 1px solid #27272a !important;
-  border-bottom: none !important;
-  border-top-left-radius: 1.5rem !important;
-  border-top-right-radius: 1.5rem !important;
-  box-shadow: 0 -8px 24px rgba(0, 0, 0, 0.4) !important;
-  padding-top: 20px !important;
-  padding-bottom: calc(30px + env(safe-area-inset-bottom, 0px)) !important;
+  position: fixed !important;
+  bottom: calc(14px + env(safe-area-inset-bottom, 0px)) !important;
+  left: 12px !important;
+  right: 12px !important;
+  margin-left: auto !important;
+  margin-right: auto !important;
+  max-width: 480px !important;
+  border-radius: 28px !important;
+  background: var(--liquid-glass-bg-elevated) !important;
+  -webkit-backdrop-filter: blur(var(--liquid-glass-blur-heavy)) saturate(var(--liquid-glass-saturate)) !important;
+  backdrop-filter: blur(var(--liquid-glass-blur-heavy)) saturate(var(--liquid-glass-saturate)) !important;
+  border: 1px solid var(--liquid-glass-border) !important;
+  box-shadow: var(--liquid-glass-shadow-dock), var(--liquid-glass-highlight) !important;
+  padding: 8px 10px !important;
+  z-index: 50 !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-around !important;
+  transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1), box-shadow 0.3s ease !important;
 }
 
 #mobileBottomNav.py-5 {
-  padding-top: 20px !important;
-  padding-bottom: calc(30px + env(safe-area-inset-bottom, 0px)) !important;
+  padding: 8px 10px !important;
 }
 
-#mobileBottomNav .border-zinc-900 {
-  border-color: #18181b !important;
+#mobileBottomNav a,
+#mobileBottomNav button {
+  transition: all 0.22s cubic-bezier(0.4, 0, 0.2, 1) !important;
+  border-radius: 18px !important;
 }
 
-html:not(.dark) #mobileBottomNav {
-  background-color: #ffffff !important;
-  background-color: rgba(255, 255, 255, 0.96) !important;
-  border-top: 1px solid #e4e4e7 !important;
-  border-left: 1px solid #e4e4e7 !important;
-  border-right: 1px solid #e4e4e7 !important;
-  border-bottom: none !important;
-  box-shadow: 0 -4px 16px rgba(0, 0, 0, 0.08) !important;
+#mobileBottomNav a:active,
+#mobileBottomNav button:active {
+  transform: scale(0.92);
 }
 
-html:not(.dark) #mobileBottomNav .text-zinc-400 {
-  color: #71717a !important;
+/* Bottom Nav text colors */
+#mobileBottomNav .text-zinc-400 {
+  color: var(--liquid-glass-text-secondary) !important;
 }
 
-html:not(.dark) #mobileBottomNav a:hover {
-  color: #18181b !important;
+#mobileBottomNav a:hover {
+  color: var(--liquid-glass-text-primary) !important;
 }
 
-html:not(.dark) #mobileBottomNav a.text-indigo-400 {
-  color: #4f46e5 !important;
+#mobileBottomNav a.text-indigo-400 {
+  color: var(--liquid-glass-accent) !important;
 }
 
-html:not(.dark) #mobileBottomNav .border-zinc-900 {
-  border-color: #ffffff !important;
+#mobileBottomNav span.text-zinc-200 {
+  color: var(--liquid-glass-text-primary) !important;
 }
 
-html:not(.dark) #mobileBottomNav span.text-zinc-200 {
-  color: #3f3f46 !important;
+/* Center Prominent FAB '+' in Floating Glass */
+#mobileBottomNav a[href*="tambah-proyek"] {
+  margin-top: -24px !important;
+}
+
+#mobileBottomNav a[href*="tambah-proyek"] > div.rounded-full {
+  box-shadow: 0 10px 24px var(--liquid-glass-accent-glow), inset 0 1px 0 rgba(255, 255, 255, 0.45) !important;
+  border: 3.5px solid var(--liquid-glass-bg-elevated) !important;
 }
 
 .bg-zinc-900\/95 {
-  background-color: rgba(24, 24, 27, 0.95);
+  background-color: transparent !important;
 }
 
 @media (max-width: 767px) {
   main {
-    padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px)) !important;
+    padding-bottom: calc(105px + env(safe-area-inset-bottom, 0px)) !important;
   }
 }
 
@@ -1236,13 +1320,47 @@ html:not(.dark) #mobileBottomNav span.text-zinc-200 {
 }
 
 
-/* PWA Floating Prompts Popup Shadow & Elevation */
+/* PWA Floating Prompts Popup iOS 27 Liquid Glass Elevation & Responsive Positioning */
 #pwa-android-prompt,
 #pwa-ios-prompt,
 #pwa-notification-prompt {
-  box-shadow: 0 20px 45px -5px rgba(0, 0, 0, 0.75), 0 0 25px rgba(99, 102, 241, 0.35), 0 0 0 1px rgba(255, 255, 255, 0.12) !important;
-  backdrop-filter: blur(16px) !important;
-  -webkit-backdrop-filter: blur(16px) !important;
+  background: var(--liquid-glass-bg-elevated) !important;
+  backdrop-filter: blur(var(--liquid-glass-blur-heavy)) saturate(var(--liquid-glass-saturate)) !important;
+  -webkit-backdrop-filter: blur(var(--liquid-glass-blur-heavy)) saturate(var(--liquid-glass-saturate)) !important;
+  border: 1px solid var(--liquid-glass-border) !important;
+  box-shadow: var(--liquid-glass-shadow-dock), var(--liquid-glass-highlight) !important;
+  border-radius: 24px !important;
+  z-index: 9998 !important;
+}
+
+/* Mobile: Posisi mengambang sempurna di atas Mobile Bottom Navigation Bar (74px + safe-area + gap 16px) */
+@media (max-width: 767px) {
+  #pwa-android-prompt,
+  #pwa-ios-prompt,
+  #pwa-notification-prompt {
+    bottom: calc(100px + env(safe-area-inset-bottom, 0px)) !important;
+    left: 1rem !important;
+    right: 1rem !important;
+    width: auto !important;
+    max-width: calc(100vw - 2rem) !important;
+    margin-left: auto !important;
+    margin-right: auto !important;
+    max-height: calc(100dvh - 120px - env(safe-area-inset-bottom, 0px)) !important;
+    overflow-y: auto !important;
+  }
+}
+
+/* Desktop: Posisi pojok kanan bawah yang konsisten dan elegan */
+@media (min-width: 768px) {
+  #pwa-android-prompt,
+  #pwa-ios-prompt,
+  #pwa-notification-prompt {
+    bottom: 1.5rem !important;
+    right: 1.5rem !important;
+    left: auto !important;
+    width: 24rem !important;
+    max-width: 24rem !important;
+  }
 }
 
 /* PWA Floating Prompts Icon Container Circle Fix */
@@ -1816,58 +1934,85 @@ html:not(.dark) #mobileBottomNav span.text-zinc-200 {
 /* ======================================================= */
 /* Adaptive Sidebar Theme Styling (Light & Dark Mode)     */
 /* ======================================================= */
-html:not(.dark) aside {
-  background-color: #ffffff !important;
-  color: #18181b !important;
-  border-right: 1px solid #e4e4e7 !important;
-  box-shadow: 4px 0 12px rgba(0, 0, 0, 0.03) !important;
+/* ==========================================================================
+   Desktop Sidebar: iOS 27 Liquid Glass Panel
+   ========================================================================== */
+aside {
+  background: var(--liquid-glass-bg) !important;
+  -webkit-backdrop-filter: blur(var(--liquid-glass-blur-heavy)) saturate(var(--liquid-glass-saturate)) !important;
+  backdrop-filter: blur(var(--liquid-glass-blur-heavy)) saturate(var(--liquid-glass-saturate)) !important;
+  border-right: 1px solid var(--liquid-glass-border-subtle) !important;
+  box-shadow: 6px 0 32px rgba(0, 0, 0, 0.05), var(--liquid-glass-highlight) !important;
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1) !important;
 }
 
-html:not(.dark) aside .bg-zinc-900,
-html:not(.dark) aside nav#navMenu {
-  background-color: #ffffff !important;
+aside .bg-zinc-900,
+aside nav#navMenu {
+  background: transparent !important;
 }
 
-html:not(.dark) aside .border-b,
-html:not(.dark) aside .border-zinc-800,
-html:not(.dark) aside .border-t {
-  border-color: #e4e4e7 !important;
+aside .border-b,
+aside .border-zinc-800,
+aside .border-t {
+  border-color: var(--liquid-glass-border-subtle) !important;
 }
 
-html:not(.dark) aside .sidebar-link:not(.bg-indigo-600) {
-  color: #52525b !important;
+/* Sidebar Links */
+aside .sidebar-link {
+  color: var(--liquid-glass-text-secondary) !important;
+  border: 1px solid transparent !important;
+  border-radius: 14px !important;
+  transition: all 0.22s cubic-bezier(0.4, 0, 0.2, 1) !important;
 }
 
-html:not(.dark) aside .sidebar-link:not(.bg-indigo-600):hover {
-  background-color: #f4f4f5 !important;
-  color: #18181b !important;
+aside .sidebar-link:hover {
+  background: var(--liquid-glass-bg-hover) !important;
+  color: var(--liquid-glass-text-primary) !important;
+  transform: translateX(3px);
 }
 
-/* Active sidebar link in light mode - Abu sangat muda (#f4f4f5 / zinc-100) */
-html:not(.dark) aside .sidebar-link.active,
-html:not(.dark) aside a.sidebar-link.active,
-html:not(.dark) aside .sidebar-link.bg-zinc-800,
-html:not(.dark) aside a.sidebar-link.bg-zinc-800 {
-  background-color: #f4f4f5 !important;
-  color: #4f46e5 !important;
+aside .sidebar-link:active {
+  transform: scale(0.98) translateX(2px);
+}
+
+/* Active Sidebar Link - Translucent Glass Glow */
+aside .sidebar-link.active,
+aside a.sidebar-link.active,
+aside .sidebar-link.bg-zinc-800,
+aside a.sidebar-link.bg-zinc-800 {
+  background: var(--liquid-glass-bg-active) !important;
+  color: var(--liquid-glass-accent) !important;
+  border: 1px solid var(--liquid-glass-active-border) !important;
+  box-shadow: 0 4px 18px var(--liquid-glass-accent-glow), var(--liquid-glass-highlight-subtle) !important;
   font-weight: 600 !important;
 }
 
-html:not(.dark) aside .sidebar-link.active i,
-html:not(.dark) aside a.sidebar-link.active i,
-html:not(.dark) aside .sidebar-link.bg-zinc-800 i,
-html:not(.dark) aside a.sidebar-link.bg-zinc-800 i {
-  color: #4f46e5 !important;
+aside .sidebar-link.active i,
+aside a.sidebar-link.active i,
+aside .sidebar-link.bg-zinc-800 i,
+aside a.sidebar-link.bg-zinc-800 i {
+  color: var(--liquid-glass-accent) !important;
 }
 
-html:not(.dark) aside .sidebar-link.active:hover,
-html:not(.dark) aside a.sidebar-link.active:hover,
-html:not(.dark) aside .sidebar-link.bg-zinc-800:hover,
-html:not(.dark) aside a.sidebar-link.bg-zinc-800:hover {
-  background-color: #e4e4e7 !important;
-  color: #4338ca !important;
+aside .sidebar-link.active:hover,
+aside a.sidebar-link.active:hover {
+  background: var(--liquid-glass-bg-active) !important;
+  color: var(--liquid-glass-accent) !important;
+  transform: translateX(3px);
 }
 
+/* Sidebar Logout Button */
+aside .sidebar-link.text-red-400 {
+  color: #ef4444 !important;
+}
+
+aside .sidebar-link.text-red-400:hover {
+  background: rgba(239, 68, 68, 0.12) !important;
+  color: #dc2626 !important;
+  border-color: rgba(239, 68, 68, 0.2) !important;
+}
+
+/* Logo SVG Glass Reflection */
 html:not(.dark) aside .logo-full img:not([src*=".svg"]),
 html:not(.dark) aside .logo-mini img:not([src*=".svg"]) {
   filter: brightness(0.15) !important;
@@ -1886,71 +2031,270 @@ html.dark aside .logo-full img[src*=".svg"] {
   filter: drop-shadow(0 0 10px rgba(99, 102, 241, 0.35)) brightness(1.15) !important;
 }
 
-html:not(.dark) aside .sidebar-link.text-red-400 {
-  color: #dc2626 !important;
+/* ==========================================================================
+   Universal Header & Topbar: iOS 27 Translucent Liquid Glass
+   ========================================================================== */
+header {
+  position: sticky !important;
+  top: 0 !important;
+  z-index: 30 !important;
+  background: var(--liquid-glass-bg) !important;
+  -webkit-backdrop-filter: blur(var(--liquid-glass-blur)) saturate(var(--liquid-glass-saturate)) !important;
+  backdrop-filter: blur(var(--liquid-glass-blur)) saturate(var(--liquid-glass-saturate)) !important;
+  border-bottom: 1px solid var(--liquid-glass-border-subtle) !important;
+  box-shadow: var(--liquid-glass-shadow-sm), var(--liquid-glass-highlight) !important;
+  transition: background 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease !important;
 }
 
-html:not(.dark) aside .sidebar-link.text-red-400:hover {
-  background-color: #fef2f2 !important;
-  color: #b91c1c !important;
+header input[type="text"],
+header input[type="search"] {
+  background: var(--liquid-glass-bg-item) !important;
+  border: 1px solid var(--liquid-glass-border-subtle) !important;
+  border-radius: 14px !important;
+  transition: all 0.2s ease !important;
 }
 
-html.dark aside {
-  background-color: #09090b !important;
-  color: #f4f4f5 !important;
-  border-right: 1px solid #18181b !important;
-  box-shadow: 4px 0 12px rgba(0, 0, 0, 0.2) !important;
+header input[type="text"]:focus,
+header input[type="search"]:focus {
+  background: var(--liquid-glass-bg-elevated) !important;
+  border-color: var(--liquid-glass-accent) !important;
+  box-shadow: 0 0 0 3px var(--liquid-glass-accent-glow) !important;
 }
 
-html.dark aside .bg-zinc-900,
-html.dark aside nav#navMenu {
-  background-color: #09090b !important;
+/* ==========================================================================
+   Dropdowns & Navigation Popups: iOS 27 Floating Glass Cards
+   ========================================================================== */
+#profileDropdown,
+#submenuKeuangan,
+#excelDropdownMenu,
+#keuanganExcelDropdownMenu,
+#exportDropdownMenu,
+#shortcutExcelDropdownMenu,
+#toolExcelDropdownMenu,
+.dropdown-menu-glass {
+  background: var(--liquid-glass-bg-elevated) !important;
+  -webkit-backdrop-filter: blur(var(--liquid-glass-blur-heavy)) saturate(var(--liquid-glass-saturate)) !important;
+  backdrop-filter: blur(var(--liquid-glass-blur-heavy)) saturate(var(--liquid-glass-saturate)) !important;
+  border: 1px solid var(--liquid-glass-border) !important;
+  box-shadow: var(--liquid-glass-shadow-lg), var(--liquid-glass-highlight) !important;
+  border-radius: 20px !important;
+  overflow: hidden !important;
+  padding: 6px !important;
 }
 
-html.dark aside .border-b,
-html.dark aside .border-zinc-800,
-html.dark aside .border-t {
-  border-color: #18181b !important;
+#profileDropdown a,
+#profileDropdown button,
+#excelDropdownMenu a,
+#excelDropdownMenu button,
+#keuanganExcelDropdownMenu a,
+#keuanganExcelDropdownMenu button,
+#exportDropdownMenu a,
+#exportDropdownMenu button {
+  border-radius: 12px !important;
+  transition: all 0.18s cubic-bezier(0.4, 0, 0.2, 1) !important;
 }
 
-html.dark aside .sidebar-link:not(.bg-indigo-600) {
-  color: #a1a1aa !important;
+#profileDropdown a:hover,
+#profileDropdown button:hover,
+#excelDropdownMenu a:hover,
+#excelDropdownMenu button:hover,
+#keuanganExcelDropdownMenu a:hover,
+#keuanganExcelDropdownMenu button:hover,
+#exportDropdownMenu a:hover,
+#exportDropdownMenu button:hover {
+  background: var(--liquid-glass-bg-hover) !important;
+  transform: translateX(2px);
 }
 
-html.dark aside .sidebar-link:not(.bg-indigo-600):hover {
-  background-color: #18181b !important;
-  color: #ffffff !important;
+/* ==========================================================================
+   Floating Navigation & Action Docks
+   ========================================================================== */
+.tools-floating-nav,
+div.fixed.bottom-20.right-4.md\:bottom-8.md\:right-8,
+div.fixed.bottom-24.right-4.md\:bottom-8.md\:right-8 {
+  z-index: 45 !important;
 }
 
-/* Active sidebar link in dark mode */
-html.dark aside .sidebar-link.active,
-html.dark aside a.sidebar-link.active {
-  background-color: #27272a !important;
-  color: #818cf8 !important;
+/* ==========================================================================
+   Graceful Fallbacks for Browsers Without Backdrop-Filter Support
+   ========================================================================== */
+@supports not ((-webkit-backdrop-filter: blur(10px)) or (backdrop-filter: blur(10px))) {
+  aside {
+    background-color: #ffffff !important;
+  }
+  html.dark aside {
+    background-color: #121216 !important;
+  }
+  header {
+    background-color: #ffffff !important;
+  }
+  html.dark header {
+    background-color: #121216 !important;
+  }
+  #mobileBottomNav {
+    background-color: #ffffff !important;
+  }
+  html.dark #mobileBottomNav {
+    background-color: #16161c !important;
+  }
+  #profileDropdown,
+  #pwa-android-prompt,
+  #pwa-ios-prompt,
+  #pwa-notification-prompt {
+    background-color: #ffffff !important;
+  }
+  html.dark #profileDropdown,
+  html.dark #pwa-android-prompt,
+  html.dark #pwa-ios-prompt,
+  html.dark #pwa-notification-prompt {
+    background-color: #1c1c24 !important;
+  }
 }
 
-html.dark aside .sidebar-link.active i,
-html.dark aside a.sidebar-link.active i {
-  color: #818cf8 !important;
-}
+/* ==========================================================================
+   HARDCORE SHAPE, BORDER RADIUS & DIMENSION CONSISTENCY SUBSYSTEM
+   Strict adherence to Perfect Circle (1:1) vs Pill/Capsule (9999px) Geometry
+   Zero functionality impact - Pure presentation hardening
+   ========================================================================== */
 
-/* Enforce perfect circles for all avatar images, dropdowns, and circular icon buttons */
+/* 1. Universal Avatar & Image Protection */
 img.rounded-full,
-button.rounded-full,
-.rounded-full.h-8,
-.rounded-full.h-9,
-.rounded-full.h-12,
-.rounded-full.h-24 {
-  flex-shrink: 0 !important;
+.rounded-full > img,
+#profileDropdownBtn img,
+#profileAvatarLarge img {
+  width: 100% !important;
+  height: 100% !important;
+  max-width: 100% !important;
+  max-height: 100% !important;
+  object-fit: cover !important;
   aspect-ratio: 1 / 1 !important;
+  border-radius: 50% !important;
+  flex-shrink: 0 !important;
+  display: block !important;
+  box-sizing: border-box !important;
 }
 
-/* Ensure contents/icons inside rounded-full buttons are perfectly centered */
-button.rounded-full {
+/* 2. Topbar Profile Dropdown Button (Circle Variant) */
+button#profileDropdownBtn.rounded-full,
+#profileDropdownBtn.rounded-full {
+  width: 2rem !important;
+  height: 2rem !important;
+  min-width: 2rem !important;
+  min-height: 2rem !important;
+  max-width: 2rem !important;
+  max-height: 2rem !important;
+  aspect-ratio: 1 / 1 !important;
+  flex-shrink: 0 !important;
+  border-radius: 50% !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  overflow: hidden !important;
+  box-sizing: border-box !important;
+  padding: 0 !important;
+}
+
+/* 3. Mobile Bottom Navigation Prominent Center FAB ('+') */
+#mobileBottomNav a[href*="tambah-proyek"] > div.rounded-full,
+.mobile-nav-fab {
+  width: 2.75rem !important;
+  height: 2.75rem !important;
+  min-width: 2.75rem !important;
+  min-height: 2.75rem !important;
+  max-width: 2.75rem !important;
+  max-height: 2.75rem !important;
+  aspect-ratio: 1 / 1 !important;
+  flex-shrink: 0 !important;
+  border-radius: 50% !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  box-sizing: border-box !important;
+}
+
+/* 4. Large Profile Avatar & Camera Action Circle */
+#profileAvatarLarge {
+  aspect-ratio: 1 / 1 !important;
+  flex-shrink: 0 !important;
+  border-radius: 50% !important;
+  overflow: hidden !important;
+  box-sizing: border-box !important;
+}
+
+/* 5. Notification & Status Indicator Dots (Perfect Circles) */
+.notif-topbar-badge,
+#apiStatusBadge > span,
+.status-indicator-dot,
+span.rounded-full.w-2.h-2,
+span.rounded-full.h-2.w-2,
+span.rounded-full.w-2\.5.h-2\.5,
+span.rounded-full.w-3.h-3,
+div.rounded-full.w-1\.5.h-1\.5 {
+  aspect-ratio: 1 / 1 !important;
+  flex-shrink: 0 !important;
+  border-radius: 50% !important;
+  box-sizing: border-box !important;
+  display: inline-block !important;
+}
+
+/* 6. Tool Buttons, Action Circles & Modal Indicator Circles */
+.rounded-full.w-8.h-8,
+.rounded-full.h-8.w-8,
+.rounded-full.w-9.h-9,
+.rounded-full.h-9.w-9,
+.rounded-full.w-10.h-10,
+.rounded-full.w-11.h-11,
+.rounded-full.w-12.h-12,
+.rounded-full.h-12.w-12,
+.rounded-full.w-16.h-16 {
+  aspect-ratio: 1 / 1 !important;
+  flex-shrink: 0 !important;
+  border-radius: 50% !important;
+  box-sizing: border-box !important;
+}
+
+/* Circular buttons flex alignment */
+button.rounded-full:not(.slide-dot):not(.tool-banner-dot):not([class*="px-"]):not([class*="w-auto"]) {
   display: inline-flex !important;
   align-items: center !important;
   justify-content: center !important;
   vertical-align: middle;
+}
+
+/* 7. Carousel Inactive Dots (Strict Circle) */
+.slide-dot:not(.w-8),
+.tool-banner-dot:not(.w-6) {
+  aspect-ratio: 1 / 1 !important;
+  flex-shrink: 0 !important;
+  border-radius: 50% !important;
+  box-sizing: border-box !important;
+}
+
+/* 8. Carousel Active Indicators & Progress Bars (Strict Pill / Capsule) */
+.slide-dot.w-8,
+.tool-banner-dot.w-6,
+.progress-bar-capsule,
+[class*="h-1"].rounded-full:not(.w-1):not(.w-1\.5),
+[class*="h-1\.5"].rounded-full:not(.w-1):not(.w-1\.5),
+[class*="h-2"].rounded-full:not(.w-2):not(.h-2.w-2),
+[class*="h-3"].rounded-full:not(.w-3),
+div[class*="w-full"][class*="rounded-full"] {
+  aspect-ratio: auto !important;
+  border-radius: 9999px !important;
+  box-sizing: border-box !important;
+}
+
+/* 9. Badges, Pills & Micro-Chips (Flexible Width with Horizontal Padding) */
+.dash-micro-badge,
+[class*="badge-"],
+.notif-unread-badge,
+.pill-badge {
+  aspect-ratio: auto !important;
+  border-radius: 9999px !important;
+  white-space: nowrap !important;
+  box-sizing: border-box !important;
+  display: inline-flex !important;
+  align-items: center !important;
 }
 
 /* Auto Mockup Custom Premium Styles */
@@ -2254,12 +2598,14 @@ aside.sidebar-collapsed .sidebar-submenu {
 #mobileKeuanganBackdrop {
   position: fixed;
   inset: 0;
-  background-color: rgba(0, 0, 0, 0.6);
+  background-color: rgba(0, 0, 0, 0.45) !important;
+  -webkit-backdrop-filter: blur(8px) !important;
+  backdrop-filter: blur(8px) !important;
   z-index: 45;
   opacity: 0;
   visibility: hidden;
   pointer-events: none;
-  transition: opacity 0.2s cubic-bezier(0.4, 0, 0.2, 1), visibility 0.2s;
+  transition: opacity 0.25s cubic-bezier(0.4, 0, 0.2, 1), visibility 0.25s;
   -webkit-tap-highlight-color: transparent;
 }
 
@@ -2271,21 +2617,23 @@ aside.sidebar-collapsed .sidebar-submenu {
 
 #mobileKeuanganPopover {
   position: fixed;
-  bottom: calc(75px + env(safe-area-inset-bottom, 0px));
-  right: 12px;
-  width: 230px;
-  max-width: calc(100vw - 24px);
-  background-color: #18181b;
-  border: 1px solid #27272a;
-  border-radius: 16px;
-  box-shadow: 0 -8px 24px -4px rgba(0, 0, 0, 0.4), 0 20px 25px -5px rgba(0, 0, 0, 0.5);
+  bottom: calc(88px + env(safe-area-inset-bottom, 0px)) !important;
+  right: 16px;
+  width: 240px;
+  max-width: calc(100vw - 32px);
+  background: var(--liquid-glass-bg-elevated) !important;
+  -webkit-backdrop-filter: blur(var(--liquid-glass-blur-heavy)) saturate(var(--liquid-glass-saturate)) !important;
+  backdrop-filter: blur(var(--liquid-glass-blur-heavy)) saturate(var(--liquid-glass-saturate)) !important;
+  border: 1px solid var(--liquid-glass-border) !important;
+  border-radius: 24px !important;
+  box-shadow: var(--liquid-glass-shadow-lg), var(--liquid-glass-highlight) !important;
   padding: 8px;
   z-index: 55;
   opacity: 0;
   visibility: hidden;
-  transform: translateY(10px) scale(0.95);
+  transform: translateY(12px) scale(0.94);
   transform-origin: bottom right;
-  transition: opacity 0.2s cubic-bezier(0.4, 0, 0.2, 1), transform 0.2s cubic-bezier(0.4, 0, 0.2, 1), visibility 0.2s;
+  transition: opacity 0.25s cubic-bezier(0.4, 0, 0.2, 1), transform 0.25s cubic-bezier(0.4, 0, 0.2, 1), visibility 0.25s;
   pointer-events: none;
 }
 
@@ -2301,8 +2649,12 @@ aside.sidebar-collapsed .sidebar-submenu {
   align-items: center;
   justify-content: space-between;
   padding: 6px 10px;
-  border-bottom: 1px solid #27272a;
+  border-bottom: 1px solid var(--liquid-glass-border-subtle) !important;
   margin-bottom: 4px;
+}
+
+#mobileKeuanganPopover .popover-title {
+  color: var(--liquid-glass-text-primary) !important;
 }
 
 #mobileKeuanganPopover .popover-link {
@@ -2310,57 +2662,28 @@ aside.sidebar-collapsed .sidebar-submenu {
   align-items: center;
   gap: 12px;
   padding: 10px 12px;
-  border-radius: 10px;
+  border-radius: 14px !important;
   font-size: 13px;
   font-weight: 500;
-  color: #d4d4d8;
+  color: var(--liquid-glass-text-secondary) !important;
   min-height: 44px;
-  transition: background-color 0.15s ease, color 0.15s ease, transform 0.15s ease;
+  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
   text-decoration: none;
   cursor: pointer;
 }
 
 #mobileKeuanganPopover .popover-link:active,
 #mobileKeuanganPopover .popover-link:hover {
-  background-color: #27272a;
-  color: #ffffff;
-  transform: translateX(2px);
+  background: var(--liquid-glass-bg-hover) !important;
+  color: var(--liquid-glass-text-primary) !important;
+  transform: translateX(3px);
 }
 
 #mobileKeuanganPopover .popover-link.active-sub {
-  background-color: #27272a;
-  color: #818cf8 !important;
+  background: var(--liquid-glass-bg-active) !important;
+  color: var(--liquid-glass-accent) !important;
+  border: 1px solid var(--liquid-glass-active-border) !important;
   font-weight: 600;
-}
-
-/* Light mode overrides for Popover */
-html:not(.dark) #mobileKeuanganPopover {
-  background-color: #ffffff !important;
-  border-color: #e4e4e7 !important;
-  box-shadow: 0 -6px 20px -2px rgba(0, 0, 0, 0.08), 0 16px 24px -4px rgba(0, 0, 0, 0.12) !important;
-}
-
-html:not(.dark) #mobileKeuanganPopover .popover-header {
-  border-bottom-color: #f4f4f5 !important;
-}
-
-html:not(.dark) #mobileKeuanganPopover .popover-title {
-  color: #18181b !important;
-}
-
-html:not(.dark) #mobileKeuanganPopover .popover-link {
-  color: #3f3f46 !important;
-}
-
-html:not(.dark) #mobileKeuanganPopover .popover-link:hover,
-html:not(.dark) #mobileKeuanganPopover .popover-link:active {
-  background-color: #f4f4f5 !important;
-  color: #09090b !important;
-}
-
-html:not(.dark) #mobileKeuanganPopover .popover-link.active-sub {
-  background-color: #e0e7ff !important;
-  color: #4f46e5 !important;
 }
 
 /* Header API Status Dot on Profile Avatar */
