@@ -132,4 +132,151 @@ document.addEventListener('DOMContentLoaded', () => {
       localStorage.setItem('sidebar_collapsed', collapsedNow ? 'true' : 'false');
     });
   });
+
+  // Initialize iOS 27 Liquid Glass Drag Gesture for Mobile Bottom Bar
+  initMobileBottomNavLiquidDrag();
 });
+
+// ==========================================================================
+// iOS 27 Liquid Glass Drag Gesture & Fluid Elasticity Engine
+// ==========================================================================
+function initMobileBottomNavLiquidDrag() {
+  const bottomNav = document.getElementById('mobileBottomNav');
+  if (!bottomNav) return;
+
+  let isDragging = false;
+  let startX = 0;
+  let startY = 0;
+  let currentDx = 0;
+  let hasMovedSignificantly = false;
+  let animationFrameId = null;
+
+  const MAX_DISPLACEMENT = 58;
+
+  function calculateLiquidDeformation(dx) {
+    const sign = Math.sign(dx);
+    const absDx = Math.abs(dx);
+    // Non-linear viscous damping
+    const offset = sign * Math.min(Math.pow(absDx, 0.76) * 2.2, MAX_DISPLACEMENT);
+    const stretchX = (1 + Math.min(Math.abs(offset) * 0.0035, 0.16)).toFixed(4);
+    const compressY = (1 - Math.min(Math.abs(offset) * 0.0022, 0.10)).toFixed(4);
+    const tiltDeg = (offset * 0.07).toFixed(2);
+    const skewDeg = (-offset * 0.04).toFixed(2);
+
+    return {
+      offset: parseFloat(offset.toFixed(2)),
+      stretchX,
+      compressY,
+      tiltDeg,
+      skewDeg
+    };
+  }
+
+  function onPointerDown(e) {
+    // Only primary button or touch
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+
+    isDragging = true;
+    hasMovedSignificantly = false;
+    startX = e.clientX;
+    startY = e.clientY;
+    currentDx = 0;
+
+    bottomNav.classList.remove('liquid-springing');
+    bottomNav.classList.remove('liquid-dragging');
+
+    // Attach document listeners for smooth dragging outside nav bounds
+    document.addEventListener('pointermove', onPointerMove, { passive: false });
+    document.addEventListener('pointerup', onPointerUp);
+    document.addEventListener('pointercancel', onPointerUp);
+  }
+
+  function onPointerMove(e) {
+    if (!isDragging) return;
+
+    const dx = e.clientX - startX;
+    const dy = e.clientY - startY;
+
+    // Check if horizontal movement dominates
+    if (!hasMovedSignificantly) {
+      if (Math.abs(dx) > 6 && Math.abs(dx) > Math.abs(dy)) {
+        hasMovedSignificantly = true;
+        bottomNav.classList.add('liquid-dragging');
+      } else if (Math.abs(dy) > 12) {
+        // Vertical scroll intent, cancel liquid drag
+        cleanupDrag();
+        return;
+      }
+    }
+
+    if (hasMovedSignificantly) {
+      if (e.cancelable) e.preventDefault();
+      currentDx = dx;
+
+      if (animationFrameId) cancelAnimationFrame(animationFrameId);
+      animationFrameId = requestAnimationFrame(() => {
+        const { offset, stretchX, compressY, tiltDeg, skewDeg } = calculateLiquidDeformation(currentDx);
+        bottomNav.style.transform = `translateX(${offset}px) scaleX(${stretchX}) scaleY(${compressY}) rotate(${tiltDeg}deg) skewX(${skewDeg}deg)`;
+        bottomNav.style.setProperty('--liquid-slosh-x', `${offset}px`);
+      });
+    }
+  }
+
+  function onPointerUp() {
+    if (!isDragging) return;
+    cleanupDrag();
+  }
+
+  function cleanupDrag() {
+    isDragging = false;
+    document.removeEventListener('pointermove', onPointerMove);
+    document.removeEventListener('pointerup', onPointerUp);
+    document.removeEventListener('pointercancel', onPointerUp);
+
+    if (animationFrameId) {
+      cancelAnimationFrame(animationFrameId);
+      animationFrameId = null;
+    }
+
+    bottomNav.classList.remove('liquid-dragging');
+
+    if (hasMovedSignificantly && Math.abs(currentDx) >= 6) {
+      const { offset, stretchX, compressY, tiltDeg, skewDeg } = calculateLiquidDeformation(currentDx);
+
+      // Set release variables for spring wobble
+      bottomNav.style.setProperty('--liquid-release-x', `${offset}px`);
+      bottomNav.style.setProperty('--liquid-release-sx', `${stretchX}`);
+      bottomNav.style.setProperty('--liquid-release-sy', `${compressY}`);
+      bottomNav.style.setProperty('--liquid-release-r', `${tiltDeg}deg`);
+      bottomNav.style.setProperty('--liquid-release-sk', `${skewDeg}deg`);
+
+      bottomNav.classList.add('liquid-springing');
+
+      // Clear inline styles once spring wobble completes
+      setTimeout(() => {
+        bottomNav.classList.remove('liquid-springing');
+        bottomNav.style.transform = '';
+        bottomNav.style.removeProperty('--liquid-slosh-x');
+        bottomNav.style.removeProperty('--liquid-release-x');
+        bottomNav.style.removeProperty('--liquid-release-sx');
+        bottomNav.style.removeProperty('--liquid-release-sy');
+        bottomNav.style.removeProperty('--liquid-release-r');
+        bottomNav.style.removeProperty('--liquid-release-sk');
+      }, 720);
+    } else {
+      bottomNav.style.transform = '';
+      bottomNav.style.removeProperty('--liquid-slosh-x');
+    }
+  }
+
+  // Intercept click on links if a drag happened so user doesn't accidentally navigate
+  bottomNav.addEventListener('click', (e) => {
+    if (hasMovedSignificantly) {
+      e.preventDefault();
+      e.stopPropagation();
+      hasMovedSignificantly = false;
+    }
+  }, true);
+
+  bottomNav.addEventListener('pointerdown', onPointerDown);
+}
