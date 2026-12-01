@@ -139,6 +139,28 @@ async function loadKeuanganData() {
   }
 }
 
+// Helper: Parse berbagai format tanggal/timestamp menjadi angka milidetik untuk pengurutan kronologis yang akurat
+function parseKeuanganDateTimestamp(rawDate) {
+  if (!rawDate) return 0;
+  const str = String(rawDate).trim();
+  if (!str || str === '-') return 0;
+
+  // Format YYYY-MM-DD
+  const ymdMatch = str.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
+  if (ymdMatch) {
+    return new Date(Number(ymdMatch[1]), Number(ymdMatch[2]) - 1, Number(ymdMatch[3])).getTime();
+  }
+
+  // Format DD/MM/YYYY atau DD-MM-YYYY
+  const dmyMatch = str.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})$/);
+  if (dmyMatch) {
+    return new Date(Number(dmyMatch[3]), Number(dmyMatch[2]) - 1, Number(dmyMatch[1])).getTime();
+  }
+
+  const ts = Date.parse(str);
+  return isNaN(ts) ? 0 : ts;
+}
+
 // Helper: Format tanggal & waktu dari timestamp ISO / Date (menggunakan created_at yang sudah ada)
 function formatDateTime(dateStr) {
   if (!dateStr) return '-';
@@ -243,8 +265,15 @@ function consolidateKeuanganList(list) {
         }
         if (item.metodePembayaran && !existing.metodePembayaran) existing.metodePembayaran = item.metodePembayaran;
         if (item.sumber) existing.sumber = item.sumber;
-        if (item.tanggal) existing.tanggal = item.tanggal;
-        if (item.createdAt) existing.createdAt = item.createdAt;
+        const exTs = parseKeuanganDateTimestamp(existing.createdAt || existing.tanggal);
+        const curTs = parseKeuanganDateTimestamp(item.createdAt || item.tanggal);
+        if (curTs >= exTs && curTs > 0) {
+          if (item.tanggal) existing.tanggal = item.tanggal;
+          if (item.createdAt) existing.createdAt = item.createdAt;
+        } else {
+          if (!existing.tanggal && item.tanggal) existing.tanggal = item.tanggal;
+          if (!existing.createdAt && item.createdAt) existing.createdAt = item.createdAt;
+        }
       } else {
         const total = (typeof parseCleanNumber === 'function') ? parseCleanNumber(item.totalProyek, parseCleanNumber(item.nominal, 0)) : (Number(item.totalProyek) || Number(item.nominal) || 0);
         let dp = 0;
@@ -617,10 +646,17 @@ function initTable(data) {
       },
       {
         data: 'tanggal',
+        type: 'num',
         render: function (data, type, row) {
           const rawDate = row.createdAt || row.tanggal || data;
           if (type === 'display') {
             return `<span class="text-xs text-zinc-700 dark:text-zinc-300 font-medium whitespace-nowrap" title="Dibuat: ${escapeHtml(rawDate)}">${formatDateTime(rawDate)}</span>`;
+          }
+          if (type === 'sort' || type === 'type') {
+            return parseKeuanganDateTimestamp(rawDate);
+          }
+          if (type === 'filter') {
+            return `${formatDateTime(rawDate)} ${rawDate || ''}`;
           }
           return rawDate;
         }
