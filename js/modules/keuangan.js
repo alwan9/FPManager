@@ -142,19 +142,55 @@ async function loadKeuanganData() {
 // Helper: Parse berbagai format tanggal/timestamp menjadi angka milidetik untuk pengurutan kronologis yang akurat
 function parseKeuanganDateTimestamp(rawDate) {
   if (!rawDate) return 0;
+  if (rawDate instanceof Date) {
+    const t = rawDate.getTime();
+    return isNaN(t) ? 0 : t;
+  }
   const str = String(rawDate).trim();
   if (!str || str === '-') return 0;
 
-  // Format YYYY-MM-DD
-  const ymdMatch = str.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
+  // Format YYYY-MM-DD (opsional jam HH:mm[:ss])
+  const ymdMatch = str.match(/^(\d{4})-(\d{1,2})-(\d{1,2})(?:[ T](\d{1,2}):(\d{2})(?::(\d{2}))?)?$/);
   if (ymdMatch) {
-    return new Date(Number(ymdMatch[1]), Number(ymdMatch[2]) - 1, Number(ymdMatch[3])).getTime();
+    return new Date(
+      Number(ymdMatch[1]),
+      Number(ymdMatch[2]) - 1,
+      Number(ymdMatch[3]),
+      Number(ymdMatch[4] || 0),
+      Number(ymdMatch[5] || 0),
+      Number(ymdMatch[6] || 0)
+    ).getTime();
   }
 
-  // Format DD/MM/YYYY atau DD-MM-YYYY
-  const dmyMatch = str.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})$/);
+  // Format DD/MM/YYYY atau DD-MM-YYYY (opsional jam HH:mm[:ss])
+  const dmyMatch = str.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})(?:[ ,T]+(\d{1,2}):(\d{2})(?::(\d{2}))?)?$/);
   if (dmyMatch) {
-    return new Date(Number(dmyMatch[3]), Number(dmyMatch[2]) - 1, Number(dmyMatch[1])).getTime();
+    return new Date(
+      Number(dmyMatch[3]),
+      Number(dmyMatch[2]) - 1,
+      Number(dmyMatch[1]),
+      Number(dmyMatch[4] || 0),
+      Number(dmyMatch[5] || 0),
+      Number(dmyMatch[6] || 0)
+    ).getTime();
+  }
+
+  // Format tanggal Indonesia (misal: "1 Desember 2026, 14:30" atau "1 Des 2026")
+  const idMonths = {
+    januari: 0, jan: 0, februari: 1, feb: 1, maret: 2, mar: 2, april: 3, apr: 3,
+    mei: 4, may: 4, juni: 5, jun: 5, juli: 6, jul: 6, agustus: 7, agu: 7, agt: 7, aug: 7,
+    september: 8, sep: 8, oktober: 9, okt: 9, oct: 9, november: 10, nov: 10, desember: 11, des: 11, dec: 11
+  };
+  const idMatch = str.toLowerCase().match(/^(\d{1,2})\s+([a-z]+)\s+(\d{4})(?:[ ,]+(\d{1,2}):(\d{2})(?::(\d{2}))?)?$/);
+  if (idMatch && idMonths[idMatch[2]] !== undefined) {
+    return new Date(
+      Number(idMatch[3]),
+      idMonths[idMatch[2]],
+      Number(idMatch[1]),
+      Number(idMatch[4] || 0),
+      Number(idMatch[5] || 0),
+      Number(idMatch[6] || 0)
+    ).getTime();
   }
 
   const ts = Date.parse(str);
@@ -552,6 +588,13 @@ function getUserDisplayName(userId) {
 // Initialize DataTable for mutation ledger
 function initTable(data) {
   const isEn = (typeof CONFIG !== 'undefined' && CONFIG.LANG === 'en');
+  const sortedData = Array.isArray(data)
+    ? [...data].sort((a, b) => {
+        const tsB = parseKeuanganDateTimestamp((b && (b.createdAt || b.tanggal)) || '');
+        const tsA = parseKeuanganDateTimestamp((a && (a.createdAt || a.tanggal)) || '');
+        return tsB - tsA;
+      })
+    : [];
   if ($.fn.DataTable.isDataTable('#keuanganTable')) {
     $('#keuanganTable').DataTable().destroy();
   }
@@ -588,7 +631,7 @@ function initTable(data) {
   table = $('#keuanganTable').DataTable({
     autoWidth: false,
     deferRender: true,
-    data: data,
+    data: sortedData,
     columns: [
       {
         data: null,
